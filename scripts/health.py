@@ -4,7 +4,9 @@
 Runs at the end of every "XPL data" run. Sends Lukas (XPLephant) a Discord DM
 only when something needs attention, at most once per problem per day:
 
-- #plasma-x (Readybot X feed) has been silent for 3+ days -> X cookies probably expired
+- the X canary feed in #feed-check (@binance, posts several times a day, same Readybot
+  X login as #plasma-x) has been silent for 24h -> X cookies of the throwaway account expired.
+  (@Plasma itself often posts nothing for 5-8 days, so #plasma-x is not a usable signal.)
 - a workflow keeps failing (3 runs in a row) or has not run for many hours
 - GitHub skipped the hourly runs for a long time (gap noticed on the next run)
 """
@@ -14,7 +16,8 @@ import os
 import urllib.request
 
 OWNER_ID = "1524676211903692851"          # XPLephant
-CH_PLASMA_X = "1580344035632222400"
+CH_FEED_CHECK = "1580565270165201008"   # private, Readybot X canary
+CANARY_HOURS = 24
 REPO = os.environ.get("GITHUB_REPOSITORY", "xplloop/plasma-docs-watch")
 STATE = "data/health-state.json"
 UA = {"User-Agent": "plasma-community-xpl-data"}
@@ -92,17 +95,18 @@ def main():
         if len(done) >= 3 and all(r.get("conclusion") == "failure" for r in done[:3]):
             problems[f"fail-{wf}"] = (f"**{label}** ist 3× hintereinander fehlgeschlagen. "
                                       "Sag Claude im Projekt PLASMA - XPL: „Automationen prüfen“.")
-    # 4. Readybot X feed (depends on cookies of the throwaway X account)
+    # 4. Readybot X feed canary (same X login as #plasma-x)
     try:
-        msgs = discord(f"/channels/{CH_PLASMA_X}/messages?limit=1")
-        if msgs:
-            silent = (now - ts(msgs[0]["timestamp"])).total_seconds() / 3600
-            if silent > 72:
-                problems["plasma-x"] = (f"In **#plasma-x** kam seit {silent / 24:.0f} Tagen nichts mehr. "
-                                        "Wahrscheinlich ist der Wegwerf-X-Account bei Readybot abgemeldet "
-                                        "(Cookies abgelaufen). Sag Claude im Projekt PLASMA - XPL: „X-Feed erneuern“.")
+        msgs = discord(f"/channels/{CH_FEED_CHECK}/messages?limit=1")
+        last_seen = ts(msgs[0]["timestamp"]) if msgs else ts(state.setdefault("canary_since", now.isoformat()))
+        silent = (now - last_seen).total_seconds() / 3600
+        if silent > CANARY_HOURS:
+            problems["x-feed"] = (f"Der X-Feed liefert seit {silent:.0f} Std. nichts mehr (Testfeed in #feed-check still). "
+                                  "Wahrscheinlich ist der Wegwerf-X-Account bei Readybot abgemeldet "
+                                  "(Cookies abgelaufen), dann fehlen auch neue @Plasma-Posts in #plasma-x. "
+                                  "Sag Claude im Projekt PLASMA - XPL: „X-Feed erneuern“.")
     except Exception as e:
-        print("plasma-x check:", e)
+        print("x canary check:", e)
 
     # send at most one DM per problem per REMIND_HOURS
     sent = state.setdefault("sent", {})
