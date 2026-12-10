@@ -1,0 +1,44 @@
+name: XPL data
+
+on:
+  schedule:
+    - cron: "7 * * * *"   # hourly (UTC)
+  workflow_dispatch:
+    inputs:
+      force_weekly:
+        description: "Post the weekly lock report now (1 = yes)"
+        required: false
+        default: "0"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: xpl-data
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install chart library
+        run: pip install --quiet matplotlib
+      - name: Update stats and posts
+        env:
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          XPL_DATA_WEBHOOK: ${{ secrets.XPL_DATA_WEBHOOK }}
+          FORCE_WEEKLY: ${{ github.event.inputs.force_weekly }}
+        run: python3 scripts/xpl_data.py
+      - name: Save state
+        if: always()
+        run: |
+          git config user.name "plasma-docs-watch"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data || true
+          if ! git diff --cached --quiet; then
+            git commit -m "Update XPL data state"
+            git pull --rebase --quiet || true
+            git push
+          fi

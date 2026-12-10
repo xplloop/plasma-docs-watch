@@ -29,5 +29,6 @@ jobs:
           git add data
           if ! git diff --cached --quiet; then
             git commit -m "Update docs state"
+            git pull --rebase --quiet || true
             git push
           fi
