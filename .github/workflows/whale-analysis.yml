@@ -1,0 +1,38 @@
+name: Whale analysis (one-off)
+
+on:
+  workflow_dispatch:
+    inputs:
+      days:
+        description: "Days to scan"
+        default: "14"
+      threads:
+        description: "Parallel requests"
+        default: "4"
+
+permissions:
+  contents: write
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scan
+        env:
+          DAYS: ${{ github.event.inputs.days }}
+          THREADS: ${{ github.event.inputs.threads }}
+          TIME_BUDGET_MIN: "200"
+        run: python3 scripts/whale_analysis.py
+      - name: Save result
+        if: always()
+        run: |
+          git config user.name "plasma-docs-watch"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/whale-analysis.json || true
+          if ! git diff --cached --quiet; then
+            git commit -m "Whale analysis result"
+            git pull --rebase --quiet || true
+            git push
+          fi
