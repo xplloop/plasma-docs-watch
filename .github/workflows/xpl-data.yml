@@ -12,6 +12,7 @@ on:
 
 permissions:
   contents: write
+  actions: read
 
 concurrency:
   group: xpl-data
@@ -22,28 +23,41 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Install chart library
         run: pip install --quiet matplotlib
       - name: Update stats and posts
+        id: data
+        continue-on-error: true
         env:
           DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
           XPL_DATA_WEBHOOK: ${{ secrets.XPL_DATA_WEBHOOK }}
           FORCE_WEEKLY: ${{ github.event.inputs.force_weekly }}
         run: python3 scripts/xpl_data.py
       - name: Whale alerts
+        id: whale
         continue-on-error: true
         env:
           WHALE_WEBHOOK: ${{ secrets.WHALE_WEBHOOK }}
         run: python3 scripts/whale.py
+      - name: Watchdog (DM to the owner if something needs attention)
+        continue-on-error: true
+        env:
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          OUTCOME_DATA: ${{ steps.data.outcome }}
+          OUTCOME_WHALE: ${{ steps.whale.outcome }}
+        run: python3 scripts/health.py
       - name: Save state
         if: always()
         run: |
           git config user.name "plasma-docs-watch"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data || true
-          if ! git diff --cached --quiet; then
-            git commit -m "Update XPL data state"
-            git pull --rebase --quiet || true
-            git push
-          fi
+          git diff --cached --quiet && exit 0
+          git commit -m "Update XPL data state"
+          for i in 1 2 3 4 5; do
+            git pull --rebase --quiet && git push && exit 0
+            sleep $((i * 5))
+          done
+          exit 1
