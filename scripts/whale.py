@@ -127,6 +127,31 @@ def webhook(payload):
     urllib.request.urlopen(req, timeout=30).read()
 
 
+INTRO = {
+    "title": "🐋 How to read #whale-alerts",
+    "color": 0x3B82F6,
+    "description": (
+        "Every hour a bot checks the native XPL balance of the **100 largest wallets** on Plasma "
+        "(top holders on plasmascan.to) and posts when one of them moves a large amount.\n\n"
+        "**When does an alert fire?** Thresholds were checked against 30 days of history, "
+        "so expect roughly **4–6 alerts per week**:\n"
+        "• Plasma wallets (treasury, team, investor, vault, cashback): **≥ 10M XPL**\n"
+        "• Team / investor allocation wallets: **≥ 5M XPL**\n"
+        "• Other large holders: **≥ 10M XPL**\n"
+        "• Very active unlabeled wallets (likely market makers): **≥ 50M XPL**\n"
+        "• Exchanges: net in- or outflow **≥ 25M XPL** per exchange. "
+        "Moves between wallets of the same exchange cancel out.\n\n"
+        "**Not counted:** wrapping into WXPL, the LayerZero bridge, the Unit treasury and the "
+        "Plasma One staking lock (that one is in #xpl-data).\n\n"
+        "**Keep in mind:** inflow to an exchange is not a sale, outflow is not a purchase. "
+        "On unlock days (the 25th) Plasma wallets move by design. Labels come from plasmascan.to; "
+        "an unlabeled wallet can belong to anyone.\n\n"
+        "Too noisy for you? Right-click the channel → Mute."
+    ),
+    "footer": {"text": "Unofficial community bot · Data, not advice"},
+}
+
+
 def main():
     wl = list(csv.DictReader(open("scripts/watchlist.csv"), delimiter=";"))
     info = {w["address"].lower(): w for w in wl}
@@ -139,6 +164,8 @@ def main():
         state = {}
     prev_block = state.get("block")
     prev = state.get("balances", {})
+    if not state.get("intro"):
+        webhook({"embeds": [INTRO]})
     events = []
     hours = max(1, round((head - prev_block) / 0.988 / 3600)) if prev_block else 1
     span = "last hour" if hours <= 1 else f"last {hours} hours"
@@ -193,7 +220,7 @@ def main():
     if len(posts) > MAX_POSTS:
         webhook({"content": f"+{len(posts) - MAX_POSTS} more large moves since the last check, see plasmascan.to"})
     state = {"block": head, "balances": {w["address"].lower(): v for w, v in zip(wl, now)},
-             "last_events": len(posts)}
+             "last_events": len(posts), "intro": True}
     os.makedirs("data", exist_ok=True)
     json.dump(state, open(STATE, "w"))
     print(f"whale: {len(events)} raw events, {len(posts)} posts")
