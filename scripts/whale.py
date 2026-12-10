@@ -99,10 +99,10 @@ def find_transfers(addr, lo, hi, min_value):
     return found
 
 
-def who(info, addr):
+def who(info, addr, block=None):
     w = info.get(addr)
     if not w:
-        return "wallet"
+        return "new wallet" if block and is_fresh(addr, block) else "wallet"
     if w["label"]:
         return w["label"]
     return "active top-100 wallet" if w["category"] == "trader" else "top-100 wallet"
@@ -110,6 +110,40 @@ def who(info, addr):
 
 def exchange_name(label):
     return (label or "Exchange").split(":")[0].split(" ")[0]
+
+
+def xpl_price():
+    """USD price of XPL (CoinGecko, fallback DefiLlama). None if both fail."""
+    for url, pick in [("https://api.coingecko.com/api/v3/simple/price?ids=plasma&vs_currencies=usd",
+                       lambda j: j["plasma"]["usd"]),
+                      ("https://coins.llama.fi/prices/current/coingecko:plasma",
+                       lambda j: j["coins"]["coingecko:plasma"]["price"])]:
+        try:
+            req = urllib.request.Request(url, headers=UA)
+            with urllib.request.urlopen(req, timeout=20) as r:
+                return float(pick(json.loads(r.read())))
+        except Exception:
+            continue
+    return None
+
+
+def usd(x, price):
+    if not price:
+        return ""
+    v = x * price
+    if v >= 1e6:
+        return f" (≈ ${v / 1e6:,.1f}M)"
+    return f" (≈ ${v / 1e3:,.0f}k)"
+
+
+def is_fresh(addr, block):
+    """True if addr had no XPL and no sent transactions before this block (brand-new wallet)."""
+    try:
+        r = post([{"jsonrpc": "2.0", "id": 0, "method": "eth_getBalance", "params": [addr, hex(block - 1)]},
+                  {"jsonrpc": "2.0", "id": 1, "method": "eth_getTransactionCount", "params": [addr, hex(block - 1)]}])
+        return int(r[0], 16) == 0 and int(r[1], 16) == 0
+    except Exception:
+        return False
 
 
 def m(x):
@@ -157,6 +191,7 @@ def main():
     info = {w["address"].lower(): w for w in wl}
     addrs = [w["address"] for w in wl]
     head = int(post({"jsonrpc": "2.0", "id": 1, "method": "eth_blockNumber", "params": []}), 16) - 5
+    price = xpl_price()
     now = balances(addrs, head)
     try:
         state = json.load(open(STATE))
@@ -189,6 +224,7 @@ def main():
                                 "wallets": len(ws)}, net))
     handled = set()
     posts = []
+    now_bal = {w["address"].lower(): v for w, v in zip(wl, now)}
     for w, d in sorted(events, key=lambda e: -abs(e[1])):
         a = w["address"].lower()
         if a in handled:
@@ -198,19 +234,20 @@ def main():
         lines = []
         if cat == "exchange":
             # net flow across all known wallets of this exchange; internal shuffles cancel out
-            lines.append(f"Net {'inflow to' if d > 0 else 'outflow from'} **{name}**: **{m(abs(d))} XPL** "
+            lines.append(f"Net {'inflow to' if d > 0 else 'outflow from'} **{name}**: **{m(abs(d))} XPL**{usd(abs(d), price)} "
                          f"({span}, {w['wallets']} known wallet{'s' if w['wallets'] > 1 else ''})")
         else:
             txs = find_transfers(w["address"], prev_block, head, min(abs(d), THRESHOLDS[cat]) * 0.5)
             if txs:
                 for tx in sorted(txs, key=lambda t: -t["v"])[:3]:
                     f, t = (tx["from"] or "").lower(), (tx["to"] or "").lower()
-                    fl, tl = who(info, f), who(info, t)
-                    lines.append(f"**{m(tx['v'])} XPL** · {fl} `{f[:6]}…{f[-4:]}` → {tl} `{t[:6]}…{t[-4:]}`"
+                    fl, tl = who(info, f, tx["block"]), who(info, t, tx["block"])
+                    lines.append(f"**{m(tx['v'])} XPL**{usd(tx['v'], price)} · {fl} `{f[:6]}…{f[-4:]}` → {tl} `{t[:6]}…{t[-4:]}`"
                                  f" · [tx]({SCAN}/tx/{tx['hash']})")
                     handled |= {f, t}
+                lines.append(f"{name} `{a[:6]}…{a[-4:]}` now holds **{m(now_bal[a])} XPL**")
             else:
-                lines.append(f"Balance of **{name}** {'+' if d > 0 else '−'}{m(abs(d))} XPL in the {span} "
+                lines.append(f"Balance of **{name}** {'+' if d > 0 else '−'}{m(abs(d))} XPL{usd(abs(d), price)} in the {span} "
                              f"(via a contract, no direct transfer) · [{a[:6]}…{a[-4:]}]({SCAN}/address/{w['address']})")
         handled.add(a)
         posts.append({"title": "🐋 Large XPL move", "description": "\n".join(lines), "color": 0x3B82F6,
