@@ -262,8 +262,9 @@ def job_unlock_reminders(state, now, px):
         return
     days = (nu - today).days
     key = None
-    if days == 3:
-        key, title = f"pre-{nu}", f"📅 Unlock in 3 days · {nu:%b %d}"
+    # catch-up: if the run on the exact day was skipped by GitHub, post on the next run instead
+    if 1 <= days <= 3:
+        key, title = f"pre-{nu}", f"📅 Unlock in {days} day{'s' if days > 1 else ''} · {nu:%b %d}"
     elif days == 0:
         key, title = f"day-{nu}", f"📅 Unlock day · {nu:%b %d}"
     if not key or state.get("posted", {}).get(key):
@@ -316,7 +317,9 @@ def chart_png(series, unlocks):
 
 def job_weekly(state, now, lock_now, px, force=False):
     week = now.strftime("%G-W%V")
-    if not force and (now.weekday() != 0 or now.hour < 7 or state.get("posted", {}).get(f"weekly-{week}")):
+    # due from Monday 07 UTC; catches up later in the week if GitHub skipped the Monday runs
+    if not force and ((now.weekday() == 0 and now.hour < 7) or now.weekday() > 2
+                      or state.get("posted", {}).get(f"weekly-{week}")):
         return
     head = latest_block()
     ts_now = block_ts(head)
