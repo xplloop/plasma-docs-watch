@@ -1,0 +1,130 @@
+#!/usr/bin/env python3
+"""Watchdog for the Plasma Community automations.
+
+Runs at the end of every "XPL data" run. Sends Lukas (XPLephant) a Discord DM
+only when something needs attention, at most once per problem per day:
+
+- #plasma-x (Readybot X feed) has been silent for 3+ days -> X cookies probably expired
+- a workflow keeps failing (3 runs in a row) or has not run for many hours
+- GitHub skipped the hourly runs for a long time (gap noticed on the next run)
+"""
+import datetime as dt
+import json
+import os
+import urllib.request
+
+OWNER_ID = "1524676211903692851"          # XPLephant
+CH_PLASMA_X = "1580344035632222400"
+REPO = os.environ.get("GITHUB_REPOSITORY", "xplloop/plasma-docs-watch")
+STATE = "data/health-state.json"
+UA = {"User-Agent": "plasma-community-xpl-data"}
+WORKFLOWS = {  # file -> (label, max hours since last run)
+    "xpl-data.yml": ("XPL-Daten / Wal-Alarm (stündlich)", 6),
+    "docs-watch.yml": ("Docs-Wächter (alle 6 Std.)", 20),
+}
+REMIND_HOURS = 24
+
+
+def http(url, data=None, headers=None, method=None):
+    h = dict(UA)
+    h.update(headers or {})
+    req = urllib.request.Request(url, data=data, headers=h, method=method)
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return json.loads(r.read() or b"null")
+
+
+def discord(path, body=None, method="GET"):
+    token = os.environ["DISCORD_BOT_TOKEN"].strip()
+    data = json.dumps(body).encode() if body is not None else None
+    return http(f"https://discord.com/api/v10{path}", data,
+                {"Authorization": f"Bot {token}", "Content-Type": "application/json"}, method)
+
+
+def github(path):
+    token = os.environ.get("GH_TOKEN", "").strip()
+    h = {"Accept": "application/vnd.github+json"}
+    if token:
+        h["Authorization"] = f"Bearer {token}"
+    return http(f"https://api.github.com/repos/{REPO}{path}", headers=h)
+
+
+def ts(s):
+    return dt.datetime.fromisoformat(s.replace("Z", "+00:00"))
+
+
+def main():
+    now = dt.datetime.now(dt.timezone.utc)
+    try:
+        state = json.load(open(STATE))
+    except FileNotFoundError:
+        state = {}
+    problems = {}   # key -> text
+
+    # 1. gap since our own last run (GitHub skipped scheduled runs)
+    last = state.get("last_run")
+    if last:
+        gap = (now - ts(last)).total_seconds() / 3600
+        if gap > 12:
+            problems["gap"] = (f"GitHub hat die stündlichen Läufe **{gap:.0f} Stunden** lang nicht gestartet. "
+                               "Jetzt läuft es wieder, verpasste Hinweise werden nachgeholt. Nichts zu tun.")
+    # 2. this run's own steps
+    fails = state.get("fails", 0)
+    bad = [n for n in ("data", "whale") if os.environ.get(f"OUTCOME_{n.upper()}") == "failure"]
+    fails = fails + 1 if bad else 0
+    state["fails"] = fails
+    if fails >= 3:
+        problems["fails"] = (f"Die Schritte **{', '.join(bad)}** sind {fails}× hintereinander fehlgeschlagen. "
+                             "Sag Claude im Projekt PLASMA - XPL: „Automationen prüfen“.")
+    # 3. other workflows: last run age and repeated failures
+    for wf, (label, max_h) in WORKFLOWS.items():
+        try:
+            runs = github(f"/actions/workflows/{wf}/runs?per_page=3&branch=main").get("workflow_runs", [])
+        except Exception as e:
+            print("github api:", e)
+            continue
+        if not runs:
+            continue
+        age = (now - ts(runs[0]["created_at"])).total_seconds() / 3600
+        if wf != "xpl-data.yml" and age > max_h:
+            problems[f"age-{wf}"] = (f"**{label}** ist seit {age:.0f} Std. nicht gelaufen. "
+                                     "Sag Claude im Projekt PLASMA - XPL: „Automationen prüfen“.")
+        done = [r for r in runs if r.get("status") == "completed"]
+        if len(done) >= 3 and all(r.get("conclusion") == "failure" for r in done[:3]):
+            problems[f"fail-{wf}"] = (f"**{label}** ist 3× hintereinander fehlgeschlagen. "
+                                      "Sag Claude im Projekt PLASMA - XPL: „Automationen prüfen“.")
+    # 4. Readybot X feed (depends on cookies of the throwaway X account)
+    try:
+        msgs = discord(f"/channels/{CH_PLASMA_X}/messages?limit=1")
+        if msgs:
+            silent = (now - ts(msgs[0]["timestamp"])).total_seconds() / 3600
+            if silent > 72:
+                problems["plasma-x"] = (f"In **#plasma-x** kam seit {silent / 24:.0f} Tagen nichts mehr. "
+                                        "Wahrscheinlich ist der Wegwerf-X-Account bei Readybot abgemeldet "
+                                        "(Cookies abgelaufen). Sag Claude im Projekt PLASMA - XPL: „X-Feed erneuern“.")
+    except Exception as e:
+        print("plasma-x check:", e)
+
+    # send at most one DM per problem per REMIND_HOURS
+    sent = state.setdefault("sent", {})
+    due = [k for k in problems if not sent.get(k) or (now - ts(sent[k])).total_seconds() > REMIND_HOURS * 3600]
+    if due:
+        text = "⚠️ **Plasma Community – Automatik-Wächter**\n\n" + "\n\n".join(f"• {problems[k]}" for k in due)
+        try:
+            ch = discord("/users/@me/channels", {"recipient_id": OWNER_ID}, "POST")
+            discord(f"/channels/{ch['id']}/messages", {"content": text[:1900]}, "POST")
+            for k in due:
+                sent[k] = now.isoformat()
+            print("DM sent:", due)
+        except Exception as e:
+            print("DM failed:", e)
+    for k in list(sent):
+        if k not in problems:
+            del sent[k]          # resolved -> alert again if it comes back
+    state["last_run"] = now.isoformat()
+    os.makedirs("data", exist_ok=True)
+    json.dump(state, open(STATE, "w"), indent=1)
+    print("health ok" if not problems else f"problems: {list(problems)}")
+
+
+if __name__ == "__main__":
+    main()
