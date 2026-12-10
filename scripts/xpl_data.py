@@ -211,6 +211,26 @@ def fmt_price(p):
     return f"${p:.4f}" if p < 0.1 else f"${p:.3f}"
 
 
+INTRO = """**How to read this channel**
+
+🔒 **Locked** = XPL sitting in Plasma One's lock contract. Premium and Platinum members lock XPL for 12 months to get their card perks. Locked XPL can't be sold until the lock ends.
+💳 **Cashback** = XPL paid out to card users as rewards. It can be sold, so it adds to supply.
+📅 **Unlock** = tokens from the vesting schedule that become transferable, on the 25th of every month until Sep 2028. Unlocked doesn't mean sold.
+
+The three names at the very top of the server update on their own (price hourly, locks and countdown when they change).
+Here you get: a weekly lock report every Monday, plus a heads-up 3 days before each unlock and on the day.
+
+What this data can't tell you: whether unlocked or cashback XPL actually gets sold, OTC deals, or where the price goes.
+Sources: on-chain via rpc.plasma.to (contract "Plasma One: XPL Staking" 0xe035…04C3), CoinGecko, docs.plasma.org. Unofficial, community-run."""
+
+
+def job_intro(state, now):
+    if state.get("posted", {}).get("intro"):
+        return
+    webhook_post({"embeds": [{"description": INTRO, "color": GREEN}]})
+    state.setdefault("posted", {})["intro"] = now.isoformat()
+
+
 # ---------- jobs ----------
 def job_stats(state, now, lock_now, px):
     today = now.date()
@@ -337,7 +357,7 @@ def job_weekly(state, now, lock_now, px, force=False):
     if nu:
         share = since_unlock / UNLOCK_AMOUNT * 100
         lines += ["", f"📅 **Next unlock** {nu:%b %d}: ~{UNLOCK_AMOUNT / 1e6:.0f}M XPL",
-                  f"Locks added since the last unlock ({pu:%b %d}): {signed_m(since_unlock)} = {share:.1f}% of that size"]
+                  f"New locks since the last unlock ({pu:%b %d}): {signed_m(since_unlock)} = {share:.1f}% of one monthly unlock"]
     # chart: weekly points for 26 weeks
     series = []
     for w in range(26, -1, -1):
@@ -374,7 +394,8 @@ def main():
         lock_now = None
         errors.append(f"lock: {e}")
 
-    for name, fn in [("stats", lambda: job_stats(state, now, lock_now, px)),
+    for name, fn in [("intro", lambda: job_intro(state, now)),
+                     ("stats", lambda: job_stats(state, now, lock_now, px)),
                      ("unlock", lambda: job_unlock_reminders(state, now, px)),
                      ("weekly", lambda: lock_now and job_weekly(state, now, lock_now, px,
                                                                 force=os.environ.get("FORCE_WEEKLY") == "1"))]:
