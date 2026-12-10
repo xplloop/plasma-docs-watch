@@ -20,7 +20,7 @@ concurrency:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - name: Install chart library
@@ -31,6 +31,11 @@ jobs:
           XPL_DATA_WEBHOOK: ${{ secrets.XPL_DATA_WEBHOOK }}
           FORCE_WEEKLY: ${{ github.event.inputs.force_weekly }}
         run: python3 scripts/xpl_data.py
+      - name: Whale alerts
+        continue-on-error: true
+        env:
+          WHALE_WEBHOOK: ${{ secrets.WHALE_WEBHOOK }}
+        run: python3 scripts/whale.py
       - name: Save state
         if: always()
         run: |
