@@ -36,6 +36,7 @@ PING_ROLE = os.environ.get("WHALE_PING_ROLE", "").strip()   # Discord role id fo
 PING_MIN = 50e6
 BUSY_NONCE = 3000                   # wallets that sent this many txs are treated as likely exchange/OTC
 FOLLOW_HOURS = 48
+FLOWS_VERSION = 2                   # bump to rebuild the in/out history from scratch
 
 # Calibrated 2026-12-10 against 30 days of history (top 100 wallets).
 # "trader" = unlabeled wallets that move almost daily (market makers / hot wallets).
@@ -265,7 +266,8 @@ def backfill_flows(wl, head):
     blocks = [int(head - (now - dt.datetime(d.year, d.month, d.day, tzinfo=dt.timezone.utc).timestamp()) * RATE)
               for d in pts] + [head]
     series = [balances(addrs, b) for b in blocks]
-    flows = {}
+    flows, log = {}, []
+    recent = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=35)).date()
     for j, w in enumerate(ws):
         f = {"in": 0.0, "out": 0.0, "first_in": None, "last_out": None}
         if series[0][j] > 1000:        # already held XPL on Sep 1
@@ -280,9 +282,11 @@ def backfill_flows(wl, head):
             elif d < -1000:
                 f["out"] -= d
                 f["last_out"] = day
+                if w["category"] == "insider" and pts[min(i, len(pts) - 1)] >= recent:
+                    log.append({"t": day + "T23:59:00+00:00", "a": w["address"].lower(), "v": -d, "dest": None})
         flows[w["address"].lower()] = f
     print(f"backfilled flows for {len(ws)} wallets over {days} days")
-    return flows
+    return flows, log
 
 
 def context_line(f, now_bal):
@@ -503,8 +507,9 @@ def main():
     if state.get("intro") != INTRO_VERSION:
         webhook({"embeds": [INTRO]})
         state["intro"] = INTRO_VERSION
-    if "flows" not in state:
-        state["flows"] = backfill_flows(wl, head)
+    if state.get("flows_v") != FLOWS_VERSION:
+        state["flows"], state["insider_log"] = backfill_flows(wl, head)
+        state["flows_v"] = FLOWS_VERSION
         update_flows(state, wl, now_vals, {}, now_iso)     # backfill already covers everything up to now
     else:
         update_flows(state, wl, now_vals, prev, now_iso)
@@ -576,7 +581,7 @@ def replay(hashes):
         flows = json.load(open(STATE)).get("flows")
     except FileNotFoundError:
         flows = None
-    flows = flows or backfill_flows(wl, head)
+    flows = flows or backfill_flows(wl, head)[0]
     for h in hashes:
         tx = call("eth_getTransactionByHash", h)
         frm, to = tx["from"].lower(), (tx["to"] or "").lower()

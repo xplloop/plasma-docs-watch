@@ -395,7 +395,8 @@ def insider_block(now, in_usd):
     else:
         lines.append("This week no XPL moved out")
     if recv > 0:
-        lines.append(f"Still held: {m(held)} XPL ≈ {held / recv * 100:.0f}% of what they received since Sep")
+        held_s = f"{held / 1e9:.2f}B" if held >= 1e9 else m(held)
+        lines.append(f"Still held: {held_s} XPL ≈ {held / recv * 100:.0f}% of what they received since Sep")
     return lines
 
 
