@@ -22,6 +22,13 @@ RPC = "https://rpc.plasma.to"
 WXPL = "0x6100E367285b01F48D07953803A2d8dCA5D19873"
 LOCK_VAULT = "0xe035A6A5ABa726bD162E273a22fF85AE5f6E04C3"      # "Plasma One: XPL Staking"
 CASHBACK_DIST = "0x6322196fb6EE14852Ff4901b1885D5a9db7fa302"   # "Plasma One: Cashback Distributor"
+USDT0 = "0xB8CE59FC3717ada4C02eaDF9682A9e934F625ebb"
+# Safe that receives the USD membership fees (USDT0). Identified on-chain (same signers as the
+# cashback funding Safe), not officially labeled. Plasma announced on 2026-12-10 that 100% of
+# USD membership fees buy back XPL; outflows from this Safe = buyback has started.
+FEE_SAFE = "0x31e94bea08f40ad610e9727361c2fd070b5d950b"
+BUYBACK_ANNOUNCED = dt.datetime(2026, 12, 10, tzinfo=dt.timezone.utc)
+OWNER_ID = "1524676211903692851"
 TRANSFER = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
 
 CH_PRICE = "1580540861903667383"
@@ -109,6 +116,38 @@ def cashback_paid(from_block, to_block):
     return total, n
 
 
+def _topic(addr):
+    return "0x" + addr[2:].lower().rjust(64, "0")
+
+
+def usdt0_flow(from_block, to_block, to=None, frm=None):
+    """USDT0 transferred to / from an address in [from_block, to_block]. Returns (usd, count)."""
+    topics = [TRANSFER, _topic(frm) if frm else None, _topic(to) if to else None]
+    total, n, s = 0.0, 0, from_block
+    while s <= to_block:
+        e = min(s + 9999, to_block)
+        logs = rpc("eth_getLogs", [{"address": USDT0, "fromBlock": hex(s), "toBlock": hex(e), "topics": topics}])
+        total += sum(int(l["data"], 16) for l in logs) / 1e6
+        n += len(logs)
+        s = e + 1
+    return total, n
+
+
+def usdt0_balance(addr):
+    data = "0x70a08231" + addr[2:].lower().rjust(64, "0")
+    return int(rpc("eth_call", [{"to": USDT0, "data": data}, "latest"]), 16) / 1e6
+
+
+def usd(v):
+    if v >= 1e6:
+        return f"${v / 1e6:,.1f}M"
+    if v >= 1e4:
+        return f"${v / 1e3:,.0f}k"
+    if v >= 1e3:
+        return f"${v / 1e3:,.1f}k"
+    return f"${v:,.0f}"
+
+
 def price():
     try:
         _, b = http("https://api.coingecko.com/api/v3/simple/price?ids=plasma&vs_currencies=usd"
@@ -178,6 +217,20 @@ def save_state(s):
         json.dump(s, f, indent=1, sort_keys=True)
 
 
+def dm_owner(payload, files=None):
+    """Send a message as DM to the server owner (preview of a post, nothing public)."""
+    token = os.environ.get("DISCORD_BOT_TOKEN", "").strip()
+    if not token:
+        print("[no bot token] preview:", json.dumps(payload, ensure_ascii=False)[:3000])
+        return
+    auth = {"Authorization": f"Bot {token}"}
+    _, b = http("https://discord.com/api/v10/users/@me/channels", json.dumps({"recipient_id": OWNER_ID}).encode(),
+                {**auth, "Content-Type": "application/json"}, "POST")
+    url = f"https://discord.com/api/v10/channels/{json.loads(b)['id']}/messages"
+    body, ctype = _multipart(payload, files)
+    http(url, body, {**auth, "Content-Type": ctype}, "POST")
+
+
 def webhook_post(payload, files=None):
     hook = os.environ.get("XPL_DATA_WEBHOOK", "").strip()
     payload["allowed_mentions"] = {"parse": []}
@@ -185,9 +238,13 @@ def webhook_post(payload, files=None):
     if not hook:
         print("[no webhook]", json.dumps(payload, ensure_ascii=False)[:3000])
         return
+    body, ctype = _multipart(payload, files)
+    http(hook, body, {"Content-Type": ctype}, "POST")
+
+
+def _multipart(payload, files=None):
     if not files:
-        http(hook, json.dumps(payload).encode(), {"Content-Type": "application/json"}, "POST")
-        return
+        return json.dumps(payload).encode(), "application/json"
     boundary = "----xpldata" + str(int(time.time()))
     parts = [f"--{boundary}\r\nContent-Disposition: form-data; name=\"payload_json\"\r\n"
              f"Content-Type: application/json\r\n\r\n{json.dumps(payload)}\r\n".encode()]
@@ -195,7 +252,7 @@ def webhook_post(payload, files=None):
         parts.append(f"--{boundary}\r\nContent-Disposition: form-data; name=\"files[{i}]\"; filename=\"{name}\"\r\n"
                      f"Content-Type: image/png\r\n\r\n".encode() + blob + b"\r\n")
     parts.append(f"--{boundary}--\r\n".encode())
-    http(hook, b"".join(parts), {"Content-Type": f"multipart/form-data; boundary={boundary}"}, "POST")
+    return b"".join(parts), f"multipart/form-data; boundary={boundary}"
 
 
 def rename(channel_id, name):
@@ -315,8 +372,9 @@ def chart_png(series, unlocks):
     return buf.getvalue()
 
 
-def job_weekly(state, now, lock_now, px, force=False):
+def job_weekly(state, now, lock_now, px, force=False, preview=False):
     week = now.strftime("%G-W%V")
+    force = force or preview
     # due from Monday 07 UTC; catches up later in the week if GitHub skipped the Monday runs
     if not force and ((now.weekday() == 0 and now.hour < 7) or now.weekday() > 2
                       or state.get("posted", {}).get(f"weekly-{week}")):
@@ -329,8 +387,6 @@ def job_weekly(state, now, lock_now, px, force=False):
 
     b7, b14, b28 = at(7), at(14), at(28)
     lock7, lock28 = locked_at(b7), locked_at(b28)
-    start_block = block_at(int(MEASURE_START.timestamp()), head)
-    lock_start = locked_at(start_block)
     cb_week, n_week = cashback_paid(b7 + 1, head)
     cb_prev, _ = cashback_paid(b14 + 1, b7)
     cb_4w = cb_week + cb_prev + cashback_paid(b28 + 1, b14)[0]
@@ -344,23 +400,43 @@ def job_weekly(state, now, lock_now, px, force=False):
     p, _, mcap = px
     circ = (mcap / p) if (p and mcap) else None
 
-    def ch(a, b):
-        d = a - b
-        return f"{signed_m(d)} ({pct(d / b * 100)})" if b else signed_m(d)
+    def in_usd(x):
+        return f" (≈ {usd(x * p)})" if p else ""
 
     lines = [
-        f"**Locked now**  {m(lock_now)} XPL" + (f"  ({lock_now / circ * 100:.1f}% of circulating)" if circ else ""),
-        f"vs last week  {ch(lock_now, lock7)}",
-        f"vs 4 weeks ago  {ch(lock_now, lock28)}",
-        f"since Sep 1  {ch(lock_now, lock_start)}  ({m(lock_start)} → {m(lock_now)})",
+        "🔒 **Locked in Plasma One**",
+        f"**{m(lock_now)} XPL**{in_usd(lock_now)}" + (f" · {lock_now / circ * 100:.1f}% of circulating" if circ else ""),
+        f"{signed_m(lock_now - lock7)} XPL vs last week · {signed_m(lock_now - lock28)} XPL vs 4 weeks ago",
         "",
-        f"💳 **Cashback paid out** this week  {m(cb_week)} XPL  (last week {m(cb_prev)})",
-        f"⚖️ **Last 4 weeks**  {m(new_4w)} newly locked · {m(cb_4w)} paid out as cashback",
+        "💳 **Cashback paid out**",
+        f"This week **{m(cb_week)} XPL**{in_usd(cb_week)} · last week {m(cb_prev)} XPL",
+        f"Last 4 weeks: {m(cb_4w)} XPL paid out · {m(new_4w)} XPL newly locked",
     ]
+    # membership fees (USD, paid in USDT0) and buyback status
+    try:
+        fee_week, fee_n = usdt0_flow(b7 + 1, head, to=FEE_SAFE)
+        fee_4w = fee_week + usdt0_flow(b28 + 1, b7, to=FEE_SAFE)[0]
+        pot = usdt0_balance(FEE_SAFE)
+        bb = state.setdefault("buyback", {})
+        if "block" not in bb:
+            bb["block"], bb["out"] = block_at(int(BUYBACK_ANNOUNCED.timestamp()), head), 0.0
+        out, _ = usdt0_flow(bb["block"] + 1, head, frm=FEE_SAFE)
+        if not preview:
+            bb["block"], bb["out"] = head, bb["out"] + out
+        spent = bb["out"] + (out if preview else 0)
+        lines += ["",
+                  "💵 **Membership fees** (USD, announced to buy back XPL)",
+                  f"This week **{usd(fee_week)}** ({fee_n} payment{'s' if fee_n != 1 else ''}) · last 4 weeks {usd(fee_4w)}",
+                  f"Buyback pot: **{usd(pot)}**" + (f" (≈ {m(pot / p)} XPL at today's price)" if p else ""),
+                  ("Buyback status: not started yet (no outflows from the fee wallet)" if spent < 1 else
+                   f"Buyback status: started · {usd(spent)} left the fee wallet since Dec 10")]
+    except Exception as e:
+        print("membership fees failed:", e)
     if nu:
         share = since_unlock / UNLOCK_AMOUNT * 100
-        lines += ["", f"📅 **Next unlock** {nu:%b %d}: ~{UNLOCK_AMOUNT / 1e6:.0f}M XPL",
-                  f"New locks since the last unlock ({pu:%b %d}): {signed_m(since_unlock)} = {share:.1f}% of one monthly unlock"]
+        lines += ["", f"🔓 **Next unlock {nu:%b %d}**",
+                  f"~{UNLOCK_AMOUNT / 1e6:.0f}M XPL{in_usd(UNLOCK_AMOUNT)} · new locks since {pu:%b %d}: "
+                  f"{signed_m(since_unlock)} XPL = {share:.1f}% of one unlock"]
     # chart: weekly points for 26 weeks
     series = []
     for w in range(26, -1, -1):
@@ -373,11 +449,16 @@ def job_weekly(state, now, lock_now, px, force=False):
         png = chart_png(series, unl)
     except Exception as e:
         print("chart failed:", e)
-    embed = {"title": f"🔒 Plasma One locks · week {now:%V}", "description": "\n".join(lines), "color": GREEN,
-             "footer": {"text": f"{FOOTER} · {SOURCES}"}}
+    embed = {"title": f"📊 Plasma One weekly · week {now:%V}", "description": "\n".join(lines), "color": GREEN,
+             "footer": {"text": f"{FOOTER} · {SOURCES} · fee wallet identified on-chain, not officially confirmed"}}
     if png:
         embed["image"] = {"url": "attachment://locks.png"}
-    webhook_post({"embeds": [embed]}, [("locks.png", png)] if png else None)
+    files = [("locks.png", png)] if png else None
+    if preview:
+        dm_owner({"content": "Preview of the new weekly report (not posted publicly):", "embeds": [embed]}, files)
+        print("weekly preview sent as DM")
+        return
+    webhook_post({"embeds": [embed]}, files)
     state.setdefault("posted", {})[f"weekly-{week}"] = now.isoformat()
     print(f"weekly posted ({n_week} cashback payouts this week)")
 
@@ -401,7 +482,8 @@ def main():
                      ("stats", lambda: job_stats(state, now, lock_now, px)),
                      ("unlock", lambda: job_unlock_reminders(state, now, px)),
                      ("weekly", lambda: lock_now and job_weekly(state, now, lock_now, px,
-                                                                force=os.environ.get("FORCE_WEEKLY") == "1"))]:
+                                                                force=os.environ.get("FORCE_WEEKLY") == "1",
+                                                                preview=os.environ.get("FORCE_WEEKLY") == "preview"))]:
         try:
             fn()
         except Exception as e:
