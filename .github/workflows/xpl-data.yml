@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       force_weekly:
-        description: "Post the weekly lock report now (1 = yes)"
+        description: "1 = post the weekly report now, preview = send it only as DM to the owner"
         required: false
         default: "0"
 
