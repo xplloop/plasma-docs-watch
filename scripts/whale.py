@@ -231,19 +231,20 @@ def classify(addr, recv_block, value, info, head, depth=0):
         return {"kind": "likely_exchange",
                 "text": f"a very active wallet {link(addr)} ({sent:,} txs sent, typical for an exchange or OTC desk)",
                 "held": False, "final": addr}
-    fresh = nonce(addr, recv_block - 1) == 0
+    fresh = nonce(addr, recv_block - 1) <= 3       # at most a few test sends before
     label = "new wallet" if fresh else "wallet"
     now_bal = bal(addr, head)
     if now_bal >= value * 0.5 or depth >= 2:
         return {"kind": "held", "text": f"{label} {link(addr)}", "held": now_bal >= value * 0.5, "final": addr}
-    outs = [t for t in find_transfers(addr, recv_block - 1, head, value * 0.5) if t["from"] == addr]
+    # search from the receiving block on: the balance is high right after the receipt, so bisection works
+    # even for wallets that pass everything on within seconds
+    outs = [t for t in find_transfers(addr, recv_block, head, value * 0.5) if t["from"] == addr]
     if not outs:
-        return {"kind": "moved", "text": f"{label} {link(addr)}, moved on via a contract", "held": False,
+        return {"kind": "moved", "text": f"{label} {link(addr)}, moved on (route not traced)", "held": False,
                 "final": addr}
     nxt = max(outs, key=lambda t: t["v"])
     sub = classify(nxt["to"], nxt["block"], nxt["v"], info, head, depth + 1)
-    deposit = nonce(addr, recv_block - 1) <= 3 and (nxt["block"] - recv_block) / RATE <= 3600 \
-        and nxt["v"] >= value * 0.9
+    deposit = fresh and (nxt["block"] - recv_block) / RATE <= 3600 and nxt["v"] >= value * 0.9
     text = f"{label} {link(addr)}, forwarded {ago(nxt['block'] - recv_block)} to {sub['text']}"
     if deposit and sub["kind"] in ("exchange", "likely_exchange"):
         text += " · typical exchange deposit pattern"
@@ -439,7 +440,7 @@ def run_followups(state, info, head):
                       f"[tx]({SCAN}/tx/{nxt['hash']})"
                 to_ex = c["kind"] in EXCHANGE_KINDS
             else:
-                upd, to_ex = "\n**Update:** moved on via a contract", False
+                upd, to_ex = "\n**Update:** moved on (route not traced)", False
             emb = p["embed"]
             emb["description"] += upd
             if to_ex:
