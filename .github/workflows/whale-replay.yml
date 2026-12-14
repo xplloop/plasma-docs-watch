@@ -1,0 +1,22 @@
+name: Whale replay (test, posts nothing)
+
+on:
+  workflow_dispatch:
+    inputs:
+      txs:
+        description: "Transaction hashes, separated by spaces"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - name: Replay
+        env:
+          TXS: ${{ github.event.inputs.txs }}
+        run: python3 scripts/whale.py --replay $TXS

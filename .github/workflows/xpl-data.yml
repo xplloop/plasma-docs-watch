@@ -39,6 +39,7 @@ jobs:
         continue-on-error: true
         env:
           WHALE_WEBHOOK: ${{ secrets.WHALE_WEBHOOK }}
+          WHALE_PING_ROLE: "1582140312430710905"
         run: python3 scripts/whale.py
       - name: Watchdog (DM to the owner if something needs attention)
         continue-on-error: true
