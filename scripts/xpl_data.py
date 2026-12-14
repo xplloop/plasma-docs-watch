@@ -481,7 +481,13 @@ def job_weekly(state, now, lock_now, px, force=False, preview=False):
         png = chart_png(series, unl)
     except Exception as e:
         print("chart failed:", e)
-    embed = {"title": f"📊 Plasma One weekly · week {now:%V}", "description": "\n".join(lines), "color": GREEN,
+    def d(x):
+        return f"{x:%b} {x.day}"
+    w_start, m_start = now - dt.timedelta(days=7), now - dt.timedelta(days=28)
+    period = (f"*Covers {d(w_start)} – {d(now)}, {now.year} (last 7 days, as of {now:%H:%M} UTC) · "
+              f"4-week figures: {d(m_start)} – {d(now)}*")
+    lines = [period, ""] + lines
+    embed = {"title": f"📊 Plasma One weekly · {d(w_start)} – {d(now)}", "description": "\n".join(lines), "color": GREEN,
              "footer": {"text": f"{FOOTER} · {SOURCES} · fee wallet identified on-chain, not officially confirmed"}}
     if png:
         embed["image"] = {"url": "attachment://locks.png"}
