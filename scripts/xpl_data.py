@@ -372,6 +372,33 @@ def chart_png(series, unlocks):
     return buf.getvalue()
 
 
+def insider_block(now, in_usd):
+    """Team & investor allocation wallets (from the whale tracker state)."""
+    import csv
+    st = json.load(open("data/whale-state.json"))
+    flows, bals = st.get("flows") or {}, st.get("balances") or {}
+    ins = [r["address"].lower() for r in csv.DictReader(open("scripts/watchlist.csv"), delimiter=";")
+           if r["category"] == "insider"]
+    if not flows or not ins:
+        return []
+    week_ago = (now - dt.timedelta(days=7)).isoformat()
+    log = [e for e in st.get("insider_log", []) if e["t"] >= week_ago and e["a"] in ins]
+    out_w = sum(e["v"] for e in log)
+    to_ex = sum(e["v"] for e in log if e.get("dest") == "exchange")
+    movers = len({e["a"] for e in log})
+    recv = sum(flows.get(a, {}).get("in", 0) for a in ins)
+    held = sum(bals.get(a, 0) for a in ins)
+    lines = ["", f"🐳 **Team & investor wallets** ({len(ins)} in the top 100)"]
+    if out_w > 0:
+        lines.append(f"This week **{m(out_w)} XPL** moved out{in_usd(out_w)} from {movers} wallet{'s' if movers != 1 else ''}"
+                     + (f" · {m(to_ex)} XPL of it traced to (likely) exchanges" if to_ex > 0 else ""))
+    else:
+        lines.append("This week no XPL moved out")
+    if recv > 0:
+        lines.append(f"Still held: {m(held)} XPL ≈ {held / recv * 100:.0f}% of what they received since Sep")
+    return lines
+
+
 def job_weekly(state, now, lock_now, px, force=False, preview=False):
     week = now.strftime("%G-W%V")
     force = force or preview
@@ -432,6 +459,10 @@ def job_weekly(state, now, lock_now, px, force=False, preview=False):
                    f"Buyback status: started · {usd(spent)} left the fee wallet since Dec 10")]
     except Exception as e:
         print("membership fees failed:", e)
+    try:
+        lines += insider_block(now, in_usd)
+    except Exception as e:
+        print("insider block failed:", e)
     if nu:
         share = since_unlock / UNLOCK_AMOUNT * 100
         lines += ["", f"🔓 **Next unlock {nu:%b %d}**",
