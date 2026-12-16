@@ -18,6 +18,8 @@ import sys
 import time
 import urllib.request
 
+import feedlog
+
 RPC = "https://rpc.plasma.to"
 WXPL = "0x6100E367285b01F48D07953803A2d8dCA5D19873"
 LOCK_VAULT = "0xe035A6A5ABa726bD162E273a22fF85AE5f6E04C3"      # "Plasma One: XPL Staking"
@@ -240,6 +242,10 @@ def webhook_post(payload, files=None):
         return
     body, ctype = _multipart(payload, files)
     http(hook, body, {"Content-Type": ctype}, "POST")
+    for e in payload.get("embeds", []):
+        if e.get("title"):
+            feedlog.log("xpl-data", e["title"], e.get("description", "")
+                        + ("\n\n" + e["footer"]["text"] if e.get("footer") else ""))
 
 
 def _multipart(payload, files=None):

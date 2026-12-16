@@ -26,6 +26,8 @@ import sys
 import time
 import urllib.request
 
+import feedlog
+
 RPC = "https://rpc.plasma.to"
 STATE = "data/whale-state.json"
 SCAN = "https://plasmascan.to"
@@ -318,6 +320,9 @@ def webhook(payload, edit_id=None):
                                  headers={"Content-Type": "application/json", **UA}, method=method)
     with urllib.request.urlopen(req, timeout=30) as r:
         body = r.read()
+    for e in payload.get("embeds", []):
+        if e.get("title") and "How to read" not in e["title"]:
+            feedlog.log("whale", ("UPDATED · " if edit_id else "") + e["title"], e.get("description", ""))
     try:
         return json.loads(body)["id"]
     except Exception:

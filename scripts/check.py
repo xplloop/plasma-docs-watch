@@ -20,6 +20,8 @@ import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
 
+import feedlog
+
 BASE = "https://docs.plasma.org"
 PREFIX = BASE + "/docs/"          # English pages only (no /de/, /cn/ ...)
 STATE = "data/pages.json"
@@ -448,6 +450,23 @@ def main() -> int:
             embeds[0]["author"] = {"name": f"Plasma docs changed ({n} page{'s' if n != 1 else ''})"
                                            + (f" · {label}" if label else "")}
             post_embeds(embeds)
+            if os.environ.get("DISCORD_WEBHOOK_URL", "").strip() and not os.environ.get("POST_LABEL"):
+                body = []
+                if note:
+                    body.append("### AI assessment (language model, from the diff only; NOT a statement by "
+                                "Plasma, may be wrong)\n\n" + note)
+                for icon, p, o, nw in items:
+                    if icon == "🗑️":
+                        txt = "Page removed from the docs."
+                    elif icon == "🆕":
+                        txt = "New page.\n\n" + (nw or {}).get("text", "")[:3000]
+                    else:
+                        txt = render_changes((o or {}).get("text", ""), (nw or {}).get("text", ""),
+                                             page_title(p, nw or o), "md", 20000) or summarize(p, o, nw, [0])
+                    body.append(f"### {icon} {page_title(p, nw or o)}\n{BASE}{p}\n\n{txt}")
+                feedlog.log("docs", f"Docs changed ({n} page{'s' if n != 1 else ''})",
+                            "~~crossed out~~ = removed, **bold** = new, § = section of the page.\n\n"
+                            + "\n\n".join(body))
         elif old_full != full:
             post("Plasma docs text changed", ["Some text changed outside the page contents. " + BASE])
         else:
