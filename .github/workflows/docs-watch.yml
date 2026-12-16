@@ -13,6 +13,10 @@ on:
         description: "With replay_sha: also post the result to Discord (state is still not saved)"
         type: boolean
         default: false
+      replay_style:
+        description: "With replay_sha: md = crossed out/bold, ansi = red/green colour block"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -34,6 +38,8 @@ jobs:
         env:
           SHA: ${{ github.event.inputs.replay_sha }}
           DISCORD_WEBHOOK_URL: ${{ github.event.inputs.replay_post == 'true' && secrets.DISCORD_WEBHOOK_URL || '' }}
+          DIFF_STYLE: ${{ github.event.inputs.replay_style || vars.DIFF_STYLE || 'md' }}
+          POST_LABEL: ${{ github.event.inputs.replay_style != '' && format('TEST variant {0}', github.event.inputs.replay_style) || '' }}
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
           LLM_PROVIDER: ${{ vars.LLM_PROVIDER || 'gemini' }}
         run: |
@@ -43,6 +49,7 @@ jobs:
         if: ${{ github.event.inputs.replay_sha == '' }}
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          DIFF_STYLE: ${{ vars.DIFF_STYLE || 'md' }}
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
           LLM_PROVIDER: ${{ vars.LLM_PROVIDER || 'gemini' }}
         run: python3 scripts/check.py
