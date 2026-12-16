@@ -8,16 +8,14 @@ with a short summary per page of what changed in the text,
 then saves the new state (the workflow commits it).
 
 Summaries: the old and new text of each changed page are compared line by line.
-The diff goes to GitHub Models (free inference with the workflow's GITHUB_TOKEN,
-permission `models: read`) for one or two neutral sentences. If that fails,
-a plain excerpt of the diff is shown instead.
+Up to two changes per page are shown as short excerpts (Removed / Added / Changed).
+No AI: GitHub Models was retired in July 2026, and paid APIs are not wanted.
 """
 import difflib
 import json
 import os
 import re
 import sys
-import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
 
@@ -27,10 +25,8 @@ STATE = "data/pages.json"
 FULLTEXT = "data/docs-full.txt"
 NS = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
 UA = {"User-Agent": "plasma-docs-watch (Plasma Community Discord)"}
-MODELS_URL = "https://models.github.ai/inference/chat/completions"
-MODELS = ["openai/gpt-4.1-mini", "openai/gpt-4o-mini", "openai/gpt-4.1", "openai/gpt-4o"]
 MAX_SUMMARIES = 12
-FOOTER = "Summaries are auto-generated from the text diff and can be imprecise. Check the page for details."
+FOOTER = "Excerpts from the text diff, generated automatically. Open the page for full context."
 
 
 def fetch(path: str) -> bytes:
@@ -75,77 +71,71 @@ def diff_lines(old: str, new: str) -> list:
     return out
 
 
-def ask_model(prompt: str) -> str:
-    token = os.environ.get("GITHUB_TOKEN", "").strip()
-    if not token:
-        return ""
-    for model in MODELS:
-        body = {"model": model, "temperature": 0, "max_tokens": 120, "messages": [
-            {"role": "system", "content":
-                "You summarize changes to a technical documentation page for a crypto community Discord. "
-                "Write one or two short, plain English sentences that say what was added, removed or changed. "
-                "Use only the diff you are given. Be factual and neutral: no speculation, no opinions, "
-                "no advice, no hype. Mention concrete items (numbers, features, names) when they changed. "
-                "Do not start with 'The page' or 'This update'."},
-            {"role": "user", "content": prompt}]}
-        raw = b""
-        try:
-            req = urllib.request.Request(MODELS_URL, data=json.dumps(body).encode(), method="POST", headers={
-                **UA, "Content-Type": "application/json", "Accept": "application/vnd.github+json",
-                "X-GitHub-Api-Version": "2022-11-28", "Authorization": f"Bearer {token}"})
-            with urllib.request.urlopen(req, timeout=60) as r:
-                raw = r.read()
-            text = json.loads(raw)["choices"][0]["message"]["content"].strip()
-            if text:
-                return " ".join(text.split())[:400]
-        except urllib.error.HTTPError as e:
-            print(f"model {model} failed: HTTP {e.code} {e.read()[:300]!r}", file=sys.stderr)
-            if e.code in (401, 403):
-                break
-        except Exception as e:
-            print(f"model {model} failed: {e} body={raw[:300]!r}", file=sys.stderr)
-    return ""
-
-
 def clip(s: str, n: int = 140) -> str:
-    s = " ".join(s.split()).lstrip("> ").strip()
+    s = " ".join(s.split()).replace("\\$", "$").lstrip(">*- ").strip()
     return s if len(s) <= n else s[:n].rsplit(" ", 1)[0] + "…"
 
 
-def fallback_summary(d: list) -> str:
-    removed = [line[1:] for line in d if line.startswith("-")]
-    added = [line[1:] for line in d if line.startswith("+")]
-    if removed and added:
-        return f"Changed: “{clip(removed[0])}” → “{clip(added[0])}”" + (" (and more)" if len(d) > 2 else "")
-    if removed:
-        return f"Removed: “{clip(removed[0])}”" + (" (and more)" if len(removed) > 1 else "")
-    if added:
-        return f"Added: “{clip(added[0])}”" + (" (and more)" if len(added) > 1 else "")
-    return "Only formatting changed."
+def changes(old: str, new: str) -> list:
+    """Changed blocks as (removed_lines, added_lines), empty lines and callout markers ignored."""
+    def keep(line):
+        body = line.strip(" >*-#")
+        return body and not re.fullmatch(r"\[!\w+\]", body)
+    a = [l for l in old.split("\n") if keep(l)]
+    b = [l for l in new.split("\n") if keep(l)]
+    out = []
+    for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
+        if tag != "equal":
+            out.append((a[i1:i2], b[j1:j2]))
+    return out
+
+
+def focus(old: str, new: str, ctx: int = 4) -> tuple:
+    """Cut two versions of a line down to the part that differs, with a few words of context."""
+    a, b = " ".join(old.split()).lstrip(">*- ").split(" "), " ".join(new.split()).lstrip(">*- ").split(" ")
+    i = 0
+    while i < min(len(a), len(b)) and a[i] == b[i]:
+        i += 1
+    j = 0
+    while j < min(len(a), len(b)) - i and a[-1 - j] == b[-1 - j]:
+        j += 1
+    s0 = max(0, i - ctx)
+    def cut(w):
+        e = len(w) - max(0, j - ctx)
+        mid = " ".join(w[s0:e]) or "(nothing)"
+        return ("…" if s0 > 0 else "") + clip(mid, 160) + ("…" if e < len(w) else "")
+    return cut(a), cut(b)
+
+
+def describe(rem: list, add: list) -> str:
+    if rem and add:
+        o, n = focus(rem[0], add[0])
+        return f"Changed: “{o}” → “{n}”"
+    if rem:
+        return f"Removed: “{clip(rem[0])}”" + (f" (+{len(rem) - 1} more lines)" if len(rem) > 1 else "")
+    return f"Added: “{clip(add[0])}”" + (f" (+{len(add) - 1} more lines)" if len(add) > 1 else "")
+
+
+def fallback_summary(ch: list) -> str:
+    text = "\n".join(describe(r, a) for r, a in ch[:2])
+    if len(ch) > 2:
+        text += f"\n…and {len(ch) - 2} more change{'s' if len(ch) > 3 else ''} on this page."
+    return text
 
 
 def summarize(path: str, old_sec: dict, new_sec: dict, budget: list) -> str:
     old_t, new_t = (old_sec or {}).get("text", ""), (new_sec or {}).get("text", "")
     if new_sec and not old_sec:
-        prompt = f"New page '{new_sec['title']}'. Beginning of its text:\n{new_t[:2500]}"
-        if budget[0] > 0:
-            budget[0] -= 1
-            s = ask_model(prompt + "\n\nSay in one or two sentences what this new page covers.")
-            if s:
-                return s
-        return f"New page: “{clip(new_t.split(chr(10))[0] if new_t else new_sec['title'])}”"
+        first = next((l for l in new_t.split("\n") if l.strip(" >*-#") and not l.startswith(("#", "```", "import "))), "")
+        return f"New page. Starts with: “{clip(first or new_sec['title'], 200)}”"
+    if old_sec and not new_sec:
+        return "Page removed from the docs."
     if old_t == new_t:
         return "Only the page date changed, no visible text change."
-    d = diff_lines(old_t, new_t)
-    if not d:
+    ch = changes(old_t, new_t)
+    if not ch:
         return "Only formatting changed."
-    if budget[0] > 0:
-        budget[0] -= 1
-        s = ask_model(f"Page: {(new_sec or old_sec)['title']} ({path})\nDiff (- removed, + added):\n"
-                      + "\n".join(d)[:3500])
-        if s:
-            return s
-    return fallback_summary(d)
+    return fallback_summary(ch)
 
 
 # ---------- Discord ----------
