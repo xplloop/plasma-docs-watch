@@ -9,6 +9,10 @@ on:
         description: "Test only: compare against the docs state of this commit and print (no post, no save)"
         required: false
         default: ""
+      replay_post:
+        description: "With replay_sha: also post the result to Discord (state is still not saved)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -25,10 +29,13 @@ jobs:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
-      - name: Test replay (prints only)
+      - name: Test replay (prints only, posts if replay_post)
         if: ${{ github.event.inputs.replay_sha != '' }}
         env:
           SHA: ${{ github.event.inputs.replay_sha }}
+          DISCORD_WEBHOOK_URL: ${{ github.event.inputs.replay_post == 'true' && secrets.DISCORD_WEBHOOK_URL || '' }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_PROVIDER: ${{ vars.LLM_PROVIDER || 'gemini' }}
         run: |
           git checkout "$SHA" -- data/pages.json data/docs-full.txt
           python3 scripts/check.py
@@ -36,6 +43,8 @@ jobs:
         if: ${{ github.event.inputs.replay_sha == '' }}
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_PROVIDER: ${{ vars.LLM_PROVIDER || 'gemini' }}
         run: python3 scripts/check.py
       - name: Save state
         if: ${{ github.event.inputs.replay_sha == '' }}
