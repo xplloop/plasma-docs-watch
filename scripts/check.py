@@ -162,7 +162,7 @@ def diff_block(old_sec: dict, new_sec: dict, limit: int = 1500) -> str:
 # ---------- AI assessment (optional) ----------
 LLM = {   # OpenAI-compatible endpoints with a free tier; key in secret LLM_API_KEY
     "gemini": ("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
-               ["gemini-flash-latest", "gemini-3-flash", "gemini-2.5-flash", "gemini-flash-lite-latest"]),
+               ["gemini-flash-latest", "gemini-flash-lite-latest", "gemini-3.5-flash-lite"]),
     "groq": ("https://api.groq.com/openai/v1/chat/completions",
              ["openai/gpt-oss-120b", "llama-3.3-70b-versatile", "openai/gpt-oss-20b"]),
 }
@@ -183,12 +183,14 @@ def assess(diff_text: str) -> str:
         return ""
     url, models = LLM[prov]
     for model in models:
-        body = {"model": model, "temperature": 0.2, "max_tokens": 400, "messages": [
+        body = {"model": model, "temperature": 0.2, "max_tokens": 1500, "messages": [
             {"role": "system", "content": SYSTEM}, {"role": "user", "content": diff_text[:12000]}]}
+        if prov == "gemini":
+            body["reasoning_effort"] = "low"          # faster, the task needs little reasoning
         try:
             req = urllib.request.Request(url, data=json.dumps(body).encode(), method="POST", headers={
                 **UA, "Content-Type": "application/json", "Authorization": f"Bearer {key}"})
-            with urllib.request.urlopen(req, timeout=60) as r:
+            with urllib.request.urlopen(req, timeout=120) as r:
                 raw = r.read()
             text = json.loads(raw)["choices"][0]["message"]["content"] or ""
             text = " ".join(text.replace("**", "").split())
