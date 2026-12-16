@@ -28,6 +28,8 @@ NS = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
 UA = {"User-Agent": "plasma-docs-watch (Plasma Community Discord)"}
 MAX_SUMMARIES = 12
 FOOTER = "Crossed out = removed · bold = new. Generated automatically from the page text."
+FOOTER_ANSI = "Red [-…-] = removed · green [+…+] = new. Generated automatically from the page text."
+STYLE = "ansi" if os.environ.get("DIFF_STYLE", "").strip().lower() == "ansi" else "md"
 
 
 def fetch(path: str) -> bytes:
@@ -77,18 +79,38 @@ def clip(s: str, n: int = 140) -> str:
     return s if len(s) <= n else s[:n].rsplit(" ", 1)[0] + "…"
 
 
-def changes(old: str, new: str) -> list:
-    """Changed blocks as (removed_lines, added_lines), empty lines and callout markers ignored."""
-    def keep(line):
-        body = line.strip(" >*-#")
-        return body and not re.fullmatch(r"\[!\w+\]", body)
-    a = [l for l in old.split("\n") if keep(l)]
-    b = [l for l in new.split("\n") if keep(l)]
-    out = []
-    for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
-        if tag != "equal":
-            out.append((a[i1:i2], b[j1:j2]))
+def keep(line: str) -> bool:
+    body = line.strip(" >*-#")
+    return bool(body) and not re.fullmatch(r"\[!\w+\]", body)
+
+
+def prep(text: str) -> list:
+    """Meaningful lines of a page as (line, heading of the section the line is in)."""
+    out, head, fence = [], "", False
+    for l in text.split("\n"):
+        if l.strip().startswith("```"):
+            fence = not fence
+        if not fence and re.match(r"#{1,6} \S", l):
+            head = l.lstrip("#").strip()
+        if keep(l):
+            out.append((l, head))
     return out
+
+
+def changes_ctx(old: str, new: str) -> list:
+    """Changed blocks as (removed_lines, added_lines, section heading)."""
+    a, b = prep(old), prep(new)
+    out = []
+    sm = difflib.SequenceMatcher(None, [x[0] for x in a], [x[0] for x in b], autojunk=False)
+    for tag, i1, i2, j1, j2 in sm.get_opcodes():
+        if tag != "equal":
+            head = b[j1][1] if j2 > j1 else (a[i1][1] if i2 > i1 else "")
+            out.append(([x[0] for x in a[i1:i2]], [x[0] for x in b[j1:j2]], head))
+    return out
+
+
+def changes(old: str, new: str) -> list:
+    return [(r, ad) for r, ad, _ in changes_ctx(old, new)]
 
 
 def focus(old: str, new: str, ctx: int = 4) -> tuple:
@@ -140,6 +162,10 @@ def summarize(path: str, old_sec: dict, new_sec: dict, budget: list) -> str:
 
 
 # ---------- inline changes for Discord ----------
+PUNCT = re.compile(r"^[,.;:!?]+$")
+RED, GREEN, OFF = "\u001b[0;31m", "\u001b[0;32m", "\u001b[0m"
+
+
 def esc(t: str) -> str:
     for ch in ("\\", "*", "_", "~", "`", "|"):
         t = t.replace(ch, "\\" + ch)
@@ -148,60 +174,96 @@ def esc(t: str) -> str:
 
 def clean(l: str) -> str:
     l = " ".join(l.split()).replace("\\$", "$")
+    l = re.sub(r"^#{1,6} ", "", l)
     return l[2:] if l.startswith(("> ", "* ", "- ")) else l
 
 
-def inline_diff(old: str, new: str) -> str:
-    """One sentence, removed words struck through, new words bold. '' if the lines are too different."""
-    a, b = clean(old).split(" "), clean(new).split(" ")
+def tok(line: str) -> list:
+    """Words, with trailing punctuation as its own token (so 'support,' vs 'support' is no change)."""
+    out = []
+    for w in clean(line).split(" "):
+        m = re.match(r"^(.*?)([,.;:!?]*)$", w)
+        out += [x for x in (m.group(1), m.group(2)) if x]
+    return out
+
+
+def join(tokens: list) -> str:
+    s_ = ""
+    for t in tokens:
+        s_ += t if (not s_ or PUNCT.match(t)) else " " + t
+    return s_
+
+
+def segments(old: str, new: str):
+    """[(kind, old_tokens, new_tokens)], kind '=' or '~'. None if the lines are too different."""
+    a, b = tok(old), tok(new)
     sm = difflib.SequenceMatcher(None, a, b, autojunk=False)
     if sm.ratio() < 0.5:
-        return ""
-    ops = [list(o) for o in sm.get_opcodes()]
-    merged = []                       # join changes that are only 1-2 unchanged words apart
-    for o in ops:
-        if (o[0] == "equal" and merged and merged[-1][0] != "equal" and o[2] - o[1] <= 2
-                and o is not ops[-1]):
-            merged[-1][2], merged[-1][4] = o[2], o[4]
-            merged[-1][0] = "replace"
-        elif o[0] != "equal" and merged and merged[-1][0] != "equal":
-            merged[-1][2], merged[-1][4] = o[2], o[4]
-            merged[-1][0] = "replace"
-        else:
-            merged.append(o)
+        return None
+    segs = [["=" if t == "equal" else "~", a[i1:i2], b[j1:j2]] for t, i1, i2, j1, j2 in sm.get_opcodes()]
     out = []
-    for tag, i1, i2, j1, j2 in merged:
-        if tag == "equal":
-            out.append(esc(" ".join(a[i1:i2])))
+    for k, seg in enumerate(segs):
+        gap = (seg[0] == "=" and len(seg[1]) <= 2 and out and out[-1][0] == "~"
+               and k + 1 < len(segs) and segs[k + 1][0] == "~")
+        if out and out[-1][0] == "~" and (seg[0] == "~" or gap):   # join changes 1-2 words apart
+            out[-1][1] += seg[1]
+            out[-1][2] += seg[2]
+        else:
+            out.append([seg[0], list(seg[1]), list(seg[2])])
+    return out
+
+
+def inline(segs: list, style: str) -> str:
+    pieces = []                                   # (text, glue to the previous piece without a space)
+    for kind, a, b in segs:
+        if kind == "=":
+            pieces.append((join(a) if style == "ansi" else esc(join(a)), bool(PUNCT.match(a[0]))))
             continue
-        if i2 > i1:
-            out.append("~~" + esc(" ".join(a[i1:i2])) + "~~")
-        if j2 > j1:
-            out.append("**" + esc(" ".join(b[j1:j2])) + "**")
-    return " ".join(x for x in out if x)
+        if a:
+            pieces.append((f"{RED}[-{join(a)}-]{OFF}" if style == "ansi" else "~~" + esc(join(a)) + "~~",
+                           style != "ansi" and bool(PUNCT.match(a[0]))))
+        if b:
+            pieces.append((f"{GREEN}[+{join(b)}+]{OFF}" if style == "ansi" else "**" + esc(join(b)) + "**", False))
+    text = ""
+    for t, glue in pieces:
+        text += t if (not text or glue) else " " + t
+    return text
 
 
-def render_changes(old_t: str, new_t: str, limit: int = 2500) -> str:
-    """All changes of a page: every sentence once, the change marked inside it."""
-    parts = []
-    for rem, add in changes(old_t, new_t):
+def block(text: str) -> str:
+    return "```ansi\n" + text.replace("```", "ʼʼʼ") + "\n```"
+
+
+def render_changes(old_t: str, new_t: str, title: str = "", style: str = "md", limit: int = 2500) -> str:
+    """All changes of a page: section heading, then every paragraph once with the change marked inside."""
+    parts, last_head = [], None
+    for rem, add, head in changes_ctx(old_t, new_t):
+        own = {clean(x) for x in rem + add}
+        show = head if head and head != title and head not in own else ""
+        if show != last_head and show:
+            parts.append(f"**§ {esc(show)}**")
+        last_head = show
         for k in range(max(len(rem), len(add))):
             r = rem[k] if k < len(rem) else None
             a_ = add[k] if k < len(add) else None
-            line = inline_diff(r, a_) if r is not None and a_ is not None else ""
-            if line:
-                parts.append("✏️ " + line)
+            segs = segments(r, a_) if r is not None and a_ is not None else None
+            if segs:
+                line = inline(segs, style)
+                parts.append("✏️ **Changed**\n" + block(line) if style == "ansi" else "✏️ " + line)
                 continue
             if r is not None:
-                parts.append("🔴 **Removed:** ~~" + esc(clean(r)) + "~~")
+                parts.append("➖ **Removed**\n" + block(RED + clean(r) + OFF) if style == "ansi"
+                             else "➖ **Removed:** ~~" + esc(clean(r)) + "~~")
             if a_ is not None:
-                parts.append("🟢 **Added:** " + esc(clean(a_)))
-    text, used = "", 0
+                parts.append("➕ **Added**\n" + block(GREEN + clean(a_) + OFF) if style == "ansi"
+                             else "➕ **Added:** " + esc(clean(a_)))
+    text = ""
     for i, part in enumerate(parts):
         if len(text) + len(part) > limit:
-            text += f"\n\n…and {len(parts) - i} more change{'s' if len(parts) - i != 1 else ''} on the page."
+            text += "\n\n…and more changes on the page."
             break
-        text += ("\n\n" if text else "") + part
+        text += ("\n" if text and (part.startswith("```") or text.endswith("**") and style == "md" and False) else
+                 "\n\n" if text else "") + part
     return text
 
 
@@ -368,21 +430,23 @@ def main() -> int:
                 elif icon == "🆕":
                     desc = summarize(p, o, nw, [0])
                 else:
-                    desc = render_changes((o or {}).get("text", ""), (nw or {}).get("text", "")) \
-                        or summarize(p, o, nw, [0])
+                    desc = render_changes((o or {}).get("text", ""), (nw or {}).get("text", ""),
+                                          page_title(p, nw or o), STYLE) or summarize(p, o, nw, [0])
                 embeds.append({"title": f"{icon} {page_title(p, nw or o)}"[:250], "url": BASE + p,
                                "description": desc[:4000], "color": 0x2BD4A4})
                 if block:
                     for_ai.append(f"## {page_title(p, nw or o)} ({p})\n{block}")
             if n > MAX_SUMMARIES:
                 embeds.append({"description": f"…and {n - MAX_SUMMARIES} more pages. {BASE}", "color": 0x2BD4A4})
-            embeds[-1]["footer"] = {"text": FOOTER}
+            embeds[-1]["footer"] = {"text": FOOTER_ANSI if STYLE == "ansi" else FOOTER}
             note = assess("\n\n".join(for_ai))
             if note:                  # short version first, details below
                 embeds.insert(0, {"title": "🧭 In short", "description": note, "color": 0xF5A524,
                                   "footer": {"text": "AI-generated from the changes below, may be wrong. "
                                                      "Not confirmed by Plasma. Data, not advice."}})
-            embeds[0]["author"] = {"name": f"Plasma docs changed ({n} page{'s' if n != 1 else ''})"}
+            label = os.environ.get("POST_LABEL", "").strip()
+            embeds[0]["author"] = {"name": f"Plasma docs changed ({n} page{'s' if n != 1 else ''})"
+                                           + (f" · {label}" if label else "")}
             post_embeds(embeds)
         elif old_full != full:
             post("Plasma docs text changed", ["Some text changed outside the page contents. " + BASE])
