@@ -27,7 +27,7 @@ FULLTEXT = "data/docs-full.txt"
 NS = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
 UA = {"User-Agent": "plasma-docs-watch (Plasma Community Discord)"}
 MAX_SUMMARIES = 12
-FOOTER = "Red = removed, green = added. Generated automatically from the page text."
+FOOTER = "Crossed out = removed · bold = new. Generated automatically from the page text."
 
 
 def fetch(path: str) -> bytes:
@@ -139,6 +139,72 @@ def summarize(path: str, old_sec: dict, new_sec: dict, budget: list) -> str:
     return fallback_summary(ch)
 
 
+# ---------- inline changes for Discord ----------
+def esc(t: str) -> str:
+    for ch in ("\\", "*", "_", "~", "`", "|"):
+        t = t.replace(ch, "\\" + ch)
+    return t
+
+
+def clean(l: str) -> str:
+    l = " ".join(l.split()).replace("\\$", "$")
+    return l[2:] if l.startswith(("> ", "* ", "- ")) else l
+
+
+def inline_diff(old: str, new: str) -> str:
+    """One sentence, removed words struck through, new words bold. '' if the lines are too different."""
+    a, b = clean(old).split(" "), clean(new).split(" ")
+    sm = difflib.SequenceMatcher(None, a, b, autojunk=False)
+    if sm.ratio() < 0.5:
+        return ""
+    ops = [list(o) for o in sm.get_opcodes()]
+    merged = []                       # join changes that are only 1-2 unchanged words apart
+    for o in ops:
+        if (o[0] == "equal" and merged and merged[-1][0] != "equal" and o[2] - o[1] <= 2
+                and o is not ops[-1]):
+            merged[-1][2], merged[-1][4] = o[2], o[4]
+            merged[-1][0] = "replace"
+        elif o[0] != "equal" and merged and merged[-1][0] != "equal":
+            merged[-1][2], merged[-1][4] = o[2], o[4]
+            merged[-1][0] = "replace"
+        else:
+            merged.append(o)
+    out = []
+    for tag, i1, i2, j1, j2 in merged:
+        if tag == "equal":
+            out.append(esc(" ".join(a[i1:i2])))
+            continue
+        if i2 > i1:
+            out.append("~~" + esc(" ".join(a[i1:i2])) + "~~")
+        if j2 > j1:
+            out.append("**" + esc(" ".join(b[j1:j2])) + "**")
+    return " ".join(x for x in out if x)
+
+
+def render_changes(old_t: str, new_t: str, limit: int = 2500) -> str:
+    """All changes of a page: every sentence once, the change marked inside it."""
+    parts = []
+    for rem, add in changes(old_t, new_t):
+        for k in range(max(len(rem), len(add))):
+            r = rem[k] if k < len(rem) else None
+            a_ = add[k] if k < len(add) else None
+            line = inline_diff(r, a_) if r is not None and a_ is not None else ""
+            if line:
+                parts.append("✏️ " + line)
+                continue
+            if r is not None:
+                parts.append("🔴 **Removed:** ~~" + esc(clean(r)) + "~~")
+            if a_ is not None:
+                parts.append("🟢 **Added:** " + esc(clean(a_)))
+    text, used = "", 0
+    for i, part in enumerate(parts):
+        if len(text) + len(part) > limit:
+            text += f"\n\n…and {len(parts) - i} more change{'s' if len(parts) - i != 1 else ''} on the page."
+            break
+        text += ("\n\n" if text else "") + part
+    return text
+
+
 # ---------- full diff for Discord ----------
 def diff_block(old_sec: dict, new_sec: dict, limit: int = 1500) -> str:
     """Complete change as a ```diff block (red = removed, green = added), cut at `limit` chars."""
@@ -167,13 +233,15 @@ LLM = {   # OpenAI-compatible endpoints with a free tier; key in secret LLM_API_
              ["openai/gpt-oss-120b", "llama-3.3-70b-versatile", "openai/gpt-oss-20b"]),
 }
 SYSTEM = (
-    "You write a short assessment of changes to the official documentation of Plasma, a stablecoin-focused "
-    "blockchain (token XPL), for an unofficial community Discord. You get the exact text diff of each changed page. "
-    "Write 2 to 4 plain English sentences: what changed in substance, and what it could mean for users, builders "
-    "or node operators. Separate fact from interpretation: anything about reasons or consequences must be phrased "
-    "as possible, not certain (e.g. 'could indicate', 'not confirmed'). Say plainly when a change looks cosmetic. "
-    "Never predict prices, never give investment advice, no hype, no emojis. Do not repeat the diff word for word. "
-    "Use only the diff you are given.")
+    "You assess changes to the official documentation of Plasma, a stablecoin-focused blockchain (token XPL), "
+    "for an unofficial community Discord. You get the exact text diff of each changed page. "
+    "Answer in exactly two lines of plain English.\n"
+    "CHANGED: one or two short sentences stating what changed in substance. Facts only.\n"
+    "MEANING: one or two short sentences on what it could mean for users, builders or node operators. "
+    "Phrase reasons and consequences as possible, not certain ('could indicate', 'not confirmed'). "
+    "Say plainly when a change looks cosmetic.\n"
+    "Never predict prices, never give investment advice, no hype, no emojis, no markdown. "
+    "Do not repeat the diff word for word. Use only the diff you are given.")
 
 
 def assess(diff_text: str) -> str:
@@ -193,10 +261,14 @@ def assess(diff_text: str) -> str:
             with urllib.request.urlopen(req, timeout=60) as r:
                 raw = r.read()
             text = json.loads(raw)["choices"][0]["message"]["content"] or ""
-            text = " ".join(text.replace("**", "").split())
+            text = text.replace("**", "").strip()
             if text:
                 print(f"assessment by {prov}/{model}", file=sys.stderr)
-                return text[:900]
+                m = re.search(r"CHANGED:\s*(.+?)\s*MEANING:\s*(.+)", text, re.S)
+                if m:
+                    return ("**What changed:** " + " ".join(m.group(1).split())[:450]
+                            + "\n\n**What it could mean (not confirmed):** " + " ".join(m.group(2).split())[:450])
+                return " ".join(text.split())[:900]
         except urllib.error.HTTPError as e:
             print(f"{prov}/{model} failed: HTTP {e.code} {e.read()[:200]!r}", file=sys.stderr)
         except Exception as e:
@@ -290,22 +362,27 @@ def main() -> int:
             n = len(items)
             embeds, for_ai = [], []
             for icon, p, o, nw in items[:MAX_SUMMARIES]:
-                summary = "Page removed from the docs." if icon == "🗑️" else summarize(p, o, nw, [0])
                 block = diff_block(o, nw) if icon != "🗑️" else ""
+                if icon == "🗑️":
+                    desc = "Page removed from the docs."
+                elif icon == "🆕":
+                    desc = summarize(p, o, nw, [0])
+                else:
+                    desc = render_changes((o or {}).get("text", ""), (nw or {}).get("text", "")) \
+                        or summarize(p, o, nw, [0])
                 embeds.append({"title": f"{icon} {page_title(p, nw or o)}"[:250], "url": BASE + p,
-                               "description": (summary + ("\n" + block if block else ""))[:4000],
-                               "color": 0x2BD4A4})
+                               "description": desc[:4000], "color": 0x2BD4A4})
                 if block:
                     for_ai.append(f"## {page_title(p, nw or o)} ({p})\n{block}")
             if n > MAX_SUMMARIES:
                 embeds.append({"description": f"…and {n - MAX_SUMMARIES} more pages. {BASE}", "color": 0x2BD4A4})
+            embeds[-1]["footer"] = {"text": FOOTER}
             note = assess("\n\n".join(for_ai))
-            if note:
-                embeds.append({"title": "🧭 Assessment", "description": note, "color": 0xF5A524,
-                               "footer": {"text": "AI-generated from the diff above, may be wrong. Not confirmed by "
-                                                  "Plasma. Data, not advice."}})
+            if note:                  # short version first, details below
+                embeds.insert(0, {"title": "🧭 In short", "description": note, "color": 0xF5A524,
+                                  "footer": {"text": "AI-generated from the changes below, may be wrong. "
+                                                     "Not confirmed by Plasma. Data, not advice."}})
             embeds[0]["author"] = {"name": f"Plasma docs changed ({n} page{'s' if n != 1 else ''})"}
-            embeds[-1].setdefault("footer", {"text": FOOTER})
             post_embeds(embeds)
         elif old_full != full:
             post("Plasma docs text changed", ["Some text changed outside the page contents. " + BASE])
