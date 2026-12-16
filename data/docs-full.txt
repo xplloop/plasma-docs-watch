@@ -1091,10 +1091,6 @@ Plasma Testnet supports fee payments in multiple tokens, including:
 | Native Plasma Testnet Token | `XPL` | Live |
 | Testnet USD₮0 | `USD₮0` | In development |
 
-> [!TIP]
->
-> Zero-fee USD₮0 transfers are currently in development and will be available for testing soon.
-
 ## Development Resources
 
 ### Faucets
@@ -2943,7 +2939,6 @@ Feature releases enable new protocol capabilities or support new application pat
 
 **Examples:**
 
-* Zero-fee USD₮ transfer enhancements
 * Custom gas token support
 * New or extended RPC methods
 * State query optimizations
@@ -2974,7 +2969,7 @@ Ensure new non-validator client versions work with current consensus endpoints.
 
 **3. Update configuration**
 
-Apply any new configuration options for enhanced features. Pay particular attention to changes affecting custom gas token support, zero-fee transaction processing, or payment application RPC interfaces.
+Apply any new configuration options for enhanced features. Pay particular attention to changes affecting custom gas token support or payment application RPC interfaces.
 
 **4. Test RPC endpoints**
 
@@ -3786,7 +3781,7 @@ With these value propositions, stablecoins offer four key use cases for payment 
 
 > [accordion] Native USD₮ Support
 >
-> USD₮ sits at the heart of Plasma. This is achieved through free transfers for USD₮ and the stablecoin being a whitelisted gas token. As a result, stablecoin payments with USD₮ on Plasma enable an abstracted experience for people and businesses globally.
+> USD₮ sits at the heart of Plasma. This is achieved through the stablecoin being a whitelisted gas token. As a result, stablecoin payments with USD₮ on Plasma enable an abstracted experience for people and businesses globally.
 
 > [accordion] Low Fees and Near-Instant Finality
 >
@@ -3852,7 +3847,7 @@ Global money movement has consistently faced limitations across both legacy and 
 
 Stablecoins, on the other hand, are borderless by default, meaning people do not need to pay any additional fees to move their digital dollars across borders. Remittances with stablecoins can be substantially cheaper, with the main cost for users occurring when they off-ramp their stablecoins into their local currency.
 
-Plasma is designed to reduce these costs to zero, both for cash settlement and onchain USD₮ transfers.
+Plasma is designed to minimize these costs, both for cash settlement and onchain USD₮ transfers.
 
 ## Micropayments
 
@@ -3860,7 +3855,7 @@ Plasma is designed to reduce these costs to zero, both for cash settlement and o
 
 With legacy rails, micropayments are not viable given that the cost to move these small sums of money will likely be greater than the value itself. Nonetheless, micropayments are still important for a variety of evolving internet-native industries.
 
-Stablecoins are the perfect tool to achieve this. Fees to move stablecoins on most blockchain networks are lower than that of moving money with traditional rails; on Plasma, transfer fees for USD₮ will be \$0.
+Stablecoins are the perfect tool to achieve this. Fees to move stablecoins on most blockchain networks are lower than that of moving money with traditional rails; Plasma is designed to keep USD₮ transfer fees low.
 
 With the programmability of stablecoins, companies can automate these micropayments to lower the effective cost entirely. Businesses can manage their entire payment stack for employees and contributors in gig economies.
 
