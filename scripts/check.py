@@ -17,6 +17,7 @@ import json
 import os
 import re
 import sys
+import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
 
@@ -87,15 +88,22 @@ def ask_model(prompt: str) -> str:
                 "no advice, no hype. Mention concrete items (numbers, features, names) when they changed. "
                 "Do not start with 'The page' or 'This update'."},
             {"role": "user", "content": prompt}]}
+        raw = b""
         try:
             req = urllib.request.Request(MODELS_URL, data=json.dumps(body).encode(), method="POST", headers={
-                **UA, "Content-Type": "application/json", "Authorization": f"Bearer {token}"})
+                **UA, "Content-Type": "application/json", "Accept": "application/vnd.github+json",
+                "X-GitHub-Api-Version": "2022-11-28", "Authorization": f"Bearer {token}"})
             with urllib.request.urlopen(req, timeout=60) as r:
-                text = json.loads(r.read())["choices"][0]["message"]["content"].strip()
+                raw = r.read()
+            text = json.loads(raw)["choices"][0]["message"]["content"].strip()
             if text:
                 return " ".join(text.split())[:400]
+        except urllib.error.HTTPError as e:
+            print(f"model {model} failed: HTTP {e.code} {e.read()[:300]!r}", file=sys.stderr)
+            if e.code in (401, 403):
+                break
         except Exception as e:
-            print(f"model {model} failed: {e}", file=sys.stderr)
+            print(f"model {model} failed: {e} body={raw[:300]!r}", file=sys.stderr)
     return ""
 
 
