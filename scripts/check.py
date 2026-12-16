@@ -148,7 +148,7 @@ def diff_block(old_sec: dict, new_sec: dict, limit: int = 1500) -> str:
     else:
         def norm(l):
             l = " ".join(l.split()).replace("\\$", "$")
-            return l[2:] if l.startswith("> ") else l
+            return l[2:] if l.startswith(("> ", "* ")) else l
         body = "\n\n".join("\n".join(["- " + norm(l) for l in r] + ["+ " + norm(l) for l in ad])
                            for r, ad in changes(old_t, new_t))
     if not body:
@@ -162,7 +162,7 @@ def diff_block(old_sec: dict, new_sec: dict, limit: int = 1500) -> str:
 # ---------- AI assessment (optional) ----------
 LLM = {   # OpenAI-compatible endpoints with a free tier; key in secret LLM_API_KEY
     "gemini": ("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
-               ["gemini-flash-latest", "gemini-flash-lite-latest", "gemini-3.5-flash-lite"]),
+               ["gemini-flash-lite-latest", "gemini-3.5-flash-lite"]),
     "groq": ("https://api.groq.com/openai/v1/chat/completions",
              ["openai/gpt-oss-120b", "llama-3.3-70b-versatile", "openai/gpt-oss-20b"]),
 }
@@ -190,7 +190,7 @@ def assess(diff_text: str) -> str:
         try:
             req = urllib.request.Request(url, data=json.dumps(body).encode(), method="POST", headers={
                 **UA, "Content-Type": "application/json", "Authorization": f"Bearer {key}"})
-            with urllib.request.urlopen(req, timeout=120) as r:
+            with urllib.request.urlopen(req, timeout=60) as r:
                 raw = r.read()
             text = json.loads(raw)["choices"][0]["message"]["content"] or ""
             text = " ".join(text.replace("**", "").split())
