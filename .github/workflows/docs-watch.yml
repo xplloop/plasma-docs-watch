@@ -12,7 +12,6 @@ on:
 
 permissions:
   contents: write
-  models: read          # free GitHub Models inference for the change summaries
 
 concurrency:
   group: docs-watch
@@ -29,7 +28,6 @@ jobs:
       - name: Test replay (prints only)
         if: ${{ github.event.inputs.replay_sha != '' }}
         env:
-          GITHUB_TOKEN: ${{ github.token }}
           SHA: ${{ github.event.inputs.replay_sha }}
         run: |
           git checkout "$SHA" -- data/pages.json data/docs-full.txt
@@ -38,7 +36,6 @@ jobs:
         if: ${{ github.event.inputs.replay_sha == '' }}
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
-          GITHUB_TOKEN: ${{ github.token }}
         run: python3 scripts/check.py
       - name: Save state
         if: ${{ github.event.inputs.replay_sha == '' }}
