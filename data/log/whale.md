@@ -14,3 +14,10 @@ Has now sent out 39% of the XPL it received · still holds **30.6M XPL**
 Team wallet #5 [`0x8902…3f04`](https://plasmascan.to/address/0x8902efb18dac5d2753b38ed55020d66e85f93f04) → wallet [`0x9ceb…0328`](https://plasmascan.to/address/0x9ceb1acb844c759bd47d7026e9a9f168260f0328), forwarded 18 min later to wallet [`0xd0a4…229f`](https://plasmascan.to/address/0xd0a4f3f50ebe99fb7c76e6bf416ca56f8811229f) · [tx](https://plasmascan.to/tx/0x86cebcc52a7e2db9a985dbe54869f0ba085955f858a464e09f73481442f15c1e)
 Has now sent out 19% of the XPL it received · still holds **80.9M XPL**
 
+## 2026-12-18 04:50 UTC · UPDATED · 🟠 Team wallet moved XPL
+
+**9.5M XPL** (≈ $246k)
+Team wallet #5 [`0x8902…3f04`](https://plasmascan.to/address/0x8902efb18dac5d2753b38ed55020d66e85f93f04) → wallet [`0x9ceb…0328`](https://plasmascan.to/address/0x9ceb1acb844c759bd47d7026e9a9f168260f0328), forwarded 18 min later to wallet [`0xd0a4…229f`](https://plasmascan.to/address/0xd0a4f3f50ebe99fb7c76e6bf416ca56f8811229f) · [tx](https://plasmascan.to/tx/0x86cebcc52a7e2db9a985dbe54869f0ba085955f858a464e09f73481442f15c1e)
+Has now sent out 19% of the XPL it received · still holds **80.9M XPL**
+**Update:** moved on (route not traced)
+
