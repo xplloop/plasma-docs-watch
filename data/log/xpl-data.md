@@ -28,3 +28,12 @@ Still held: 2.43B XPL ≈ 77% of what they received since Sep
 
 Unlock ≠ sell · Lock ≠ buy · Data, not advice · on-chain via rpc.plasma.to · price CoinGecko · unlock schedule docs.plasma.org · fee wallet identified on-chain, not officially confirmed
 
+## 2026-12-22 07:02 UTC · 📅 Unlock in 3 days · Dec 25
+
+**~228M XPL** scheduled
+88.9M ecosystem · 69.4M team · 69.4M investors
+= 4.6% of circulating (4.99B)
+Monthly on the 25th · 22 left incl. this one (last: Sep 2028)
+
+Unlock ≠ sell · Lock ≠ buy · Data, not advice · on-chain via rpc.plasma.to · price CoinGecko · unlock schedule docs.plasma.org
+
