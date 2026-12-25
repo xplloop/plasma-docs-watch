@@ -37,3 +37,12 @@ Monthly on the 25th · 22 left incl. this one (last: Sep 2028)
 
 Unlock ≠ sell · Lock ≠ buy · Data, not advice · on-chain via rpc.plasma.to · price CoinGecko · unlock schedule docs.plasma.org
 
+## 2026-12-25 07:05 UTC · 📅 Unlock day · Dec 25
+
+**~228M XPL** scheduled
+88.9M ecosystem · 69.4M team · 69.4M investors
+= 4.4% of circulating (5.22B)
+Monthly on the 25th · 22 left incl. this one (last: Sep 2028)
+
+Unlock ≠ sell · Lock ≠ buy · Data, not advice · on-chain via rpc.plasma.to · price CoinGecko · unlock schedule docs.plasma.org
+
