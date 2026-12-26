@@ -21,3 +21,9 @@ Team wallet #5 [`0x8902…3f04`](https://plasmascan.to/address/0x8902efb18dac5d2
 Has now sent out 19% of the XPL it received · still holds **80.9M XPL**
 **Update:** moved on (route not traced)
 
+## 2026-12-26 10:37 UTC · 🔴 Investor wallet → likely exchange
+
+**10.2M XPL** (≈ $245k · <1% of 24h trading volume)
+Investor wallet #4 [`0x7391…8c26`](https://plasmascan.to/address/0x7391d66841c72b483c1cc134b5a909734d538c26) → wallet [`0xd0a4…229f`](https://plasmascan.to/address/0xd0a4f3f50ebe99fb7c76e6bf416ca56f8811229f), forwarded 2 min later to wallet [`0x71b8…7cdd`](https://plasmascan.to/address/0x71b83613743e42c800fc7b7648c53f16847c7cdd), forwarded 4 min later to very active wallet (likely exchange/OTC) [`0x31a1…02e8`](https://plasmascan.to/address/0x31a1dbdef674c859eb5539df72755ba94ce002e8) · [tx](https://plasmascan.to/tx/0x46e325d541fbe4596b130f024a4fb273f2b7a4d3a7a12f7db9a9022c57301cfa)
+Has now sent out 31% of the XPL it received · still holds **69.4M XPL**
+
