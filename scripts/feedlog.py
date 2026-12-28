@@ -11,6 +11,11 @@ HEAD = {
     "docs": "# Log: changes to docs.plasma.org\n\nSource: automatic comparison of the public docs text "
             "(llms-full.txt), every 6 hours. Diffs are facts. Sections marked \"AI assessment\" are written "
             "by a language model from the diff only; they are NOT statements by Plasma and can be wrong.\n",
+    "legal": "# Log: changes to the legal pages on www.plasma.org\n\nSource: automatic comparison of the visible "
+             "text of the public legal pages (overview, fees, availability, membership terms, card agreements), "
+             "every 6 hours, since 2026-12-28. The date is the time the change was noticed, not when Plasma "
+             "made it. Diffs are facts. Sections marked \"AI assessment\" are written by a language model from "
+             "the diff only; they are NOT statements by Plasma and can be wrong.\n",
     "whale": "# Log: whale alerts (large XPL moves)\n\nSource: on-chain balances via rpc.plasma.to, hourly; "
              "wallet labels from plasmascan.to and own heuristics. \"Likely\" labels are heuristics, not "
              "confirmed. Moved does not mean sold.\n",

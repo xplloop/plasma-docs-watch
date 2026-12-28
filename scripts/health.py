@@ -23,7 +23,7 @@ STATE = "data/health-state.json"
 UA = {"User-Agent": "plasma-community-xpl-data"}
 WORKFLOWS = {  # file -> (label, max hours since last run)
     "xpl-data.yml": ("XPL-Daten / Wal-Alarm (stündlich)", 6),
-    "docs-watch.yml": ("Docs-Wächter (alle 6 Std.)", 20),
+    "docs-watch.yml": ("Docs- und Rechtsseiten-Wächter (alle 6 Std.)", 20),
 }
 REMIND_HOURS = 24
 

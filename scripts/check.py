@@ -308,7 +308,7 @@ SYSTEM = (
     "Do not repeat the diff word for word. Use only the diff you are given.")
 
 
-def assess(diff_text: str) -> str:
+def assess(diff_text: str, system: str = SYSTEM) -> str:
     key = os.environ.get("LLM_API_KEY", "").strip()
     prov = os.environ.get("LLM_PROVIDER", "gemini").strip().lower()
     if not key or prov not in LLM or not diff_text.strip():
@@ -316,7 +316,7 @@ def assess(diff_text: str) -> str:
     url, models = LLM[prov]
     for model in models:
         body = {"model": model, "temperature": 0.2, "max_tokens": 1500, "messages": [
-            {"role": "system", "content": SYSTEM}, {"role": "user", "content": diff_text[:12000]}]}
+            {"role": "system", "content": system}, {"role": "user", "content": diff_text[:12000]}]}
         if prov == "gemini":
             body["reasoning_effort"] = "low"          # faster, the task needs little reasoning
         try:
