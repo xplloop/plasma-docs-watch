@@ -1,0 +1,17 @@
+Terms, policies and notices for Plasma One and Plasma Business.
+## Fees and availability
+## Plasma One
+## Plasma One Cards
+## Plasma Business
+## Privacy and cookies
+## Regional notices
+## Legal notes in the page footer
+1.Cashback is earned in XPL on eligible card purchases. See Plasma One Membership Terms for more details, including eligible categories, excluded merchants and redemption conditions.Cashback is earned in XPL on eligible card purchases. See Plasma Business Rewards Terms for more details, including eligible categories, excluded merchants and redemption conditions.
+2.Lounge access, the flight credit and unlimited 0% FX come with Platinum. Premium has no FX fee on your first $3,000 a month. The flight credit is paid as 10% back on flights, up to $300 every six months.
+2.No FX fee with Platinum. With Premium, no FX fee on your first $3,000 a month, then 1.5%.
+Plasma is a financial technology company, not a regulated financial institution, bank, money services business or investment advisor.
+The Plasma One Card is issued by Rain, a Visa Principal Member, pursuant to a license from Visa.
+Global account services for Plasma One are powered by Bridge. Services to US residents are provided by Bridge Building Inc.; EEA residents by Bridge Building SA; and all other residents by Bridge Building Limited.
+AED accounts and related banking services are provided by ruya (Ruya Community Islamic Bank LLC), a bank licensed by the Central Bank of the UAE. Eligibility and ruya’s terms apply. AED and stablecoin conversion services are provided by Morpheus Software Technology FZE (Fuze), a VARA-licensed broker-dealer, under its own terms.
+The stablecoin assets in your Plasma One account are owned and custodied by you. The value of any cryptocurrency, including stablecoin assets pegged to fiat currency, commodities, or any other asset, may go to zero. Stablecoin balances are not bank deposits. Stablecoin and yield products are not covered by the Financial Services Compensation Scheme (FSCS), the Financial Ombudsman Service (FOS), the Federal Deposit Insurance Corporation (FDIC), or equivalent deposit protection or investor compensation schemes in other jurisdictions. Your stablecoin balance is not a bank deposit.
+The Plasma One earn feature is a technology interface that facilitates access to third-party decentralised finance (DeFi) protocols through third-party vault providers. It is not a bank account, deposit, or savings product. Funds are not protected by deposit insurance, are not guaranteed, and may lose value. Yield is generated through participation in DeFi lending protocols. Returns are variable, depend on market conditions and protocol performance, and are not guaranteed. Past performance is not indicative of future results. Plasma does not manage, operate, or control any underlying protocol. Participation involves material risks including smart contract risk, protocol failure, liquidity risk, counterparty risk, and market volatility, which may result in partial or total loss of principal. Plasma does not verify the security of, or endorse, any protocol accessed through Plasma One.

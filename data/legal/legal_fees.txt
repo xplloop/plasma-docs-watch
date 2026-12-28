@@ -1,0 +1,75 @@
+Every Plasma One fee and limit, by plan. The app shows any fee before you confirm.
+## Membership
+Columns: Fee or limit · Standard · Premium · Platinum
+Price | Standard: Free · Premium: $55 a month or $600 a year · Platinum: $2,500 a year
+Or lock XPL instead | Standard: Not offered on this plan · Premium: 40,000 XPL for 12 months · Platinum: 200,000 XPL for 12 months
+## Card payments
+Columns: Fee or limit · Standard · Premium · Platinum
+In US dollars | All plans: Free
+In other currencies | Standard: 2%, including Visa’s 1% · Premium: Free up to $3,000 a month, then 1.5%, including Visa’s 1% · Platinum: Free
+Premium’s allowance resets on the 1st of each month.
+## Cash withdrawals
+Columns: Fee or limit · Standard · Premium · Platinum
+Withdrawal | All plans: 2% + $2
+Extra in other currencies | Standard: 2% · Premium: 1.5% after $3,000 a month · Platinum: None
+Balance check | All plans: $1
+Declined withdrawal | All plans: $1
+Needs a physical card. The ATM may charge its own fee too.
+## Adding money
+Columns: Fee or limit · Standard · Premium · Platinum
+Bank transfer, US dollars by ACH | Standard: 0.1% + $1 · Premium: $0.50 · Platinum: Free
+Bank transfer, US dollars by wire | Standard: 0.1% + $15 · Premium: $15 · Platinum: Free
+Bank transfer, Euros by SEPA | Standard: 0.1% + €0.50 · Premium: €0.40 · Platinum: Free
+Bank transfer, Pounds by Faster Payments | Standard: 0.1% + £0.50 · Premium: £0.40 · Platinum: Free
+Bank transfer, Mexican pesos by SPEI | Standard: 0.1% + MX$1 · Premium: MX$0.80 · Platinum: Free
+Bank transfer, Brazilian reais by Pix | Standard: 0.1% + R$0.50 · Premium: R$0.40 · Platinum: Free
+Bank transfer, Colombian pesos by Bre-B | Standard: 0.1% + COP 1 · Premium: COP 0.75 · Platinum: Free
+AED account, UAE dirhams | Standard: 0.5% + AED 5 · Premium: 0.5% + AED 5 · Platinum: Free up to AED 183,625 a month, then 0.5% + AED 5
+Crypto, USDT | All plans: Free
+Crypto, USDC | All plans: Free up to $30,000 each
+Crypto, Other crypto | All plans: 0.15% to 0.75%
+AED accounts are for UAE residents. Platinum converts at a fixed 3.6725 AED to the dollar. Platinum’s deposit allowance resets on the 1st of each month.
+## Withdrawing money
+Columns: Fee or limit · Standard · Premium · Platinum
+Bank transfer, US dollars by ACH | Standard: 0.75% + $2 · Premium: 0.2% + $1 · Platinum: 0.15% + $1
+Bank transfer, US dollars by wire | Standard: 0.75% + $15 · Premium: 0.2% + $10 · Platinum: 0.15% + $10
+Bank transfer, US dollars by instant payment | Standard: 1% + $2 · Premium: 0.3% + $1 · Platinum: 0.25% + $1
+Bank transfer, US dollars by SWIFT | Standard: Not offered on this plan · Premium: 0.25% + $20 · Platinum: 0.2% + $20
+Bank transfer, Euros, pounds, pesos and reais | Standard: 1% + $1 · Premium: 0.25% + $1 · Platinum: 0.15% + $1
+Bank transfer, Other currencies | All plans: Shown in the app
+AED account, UAE dirhams | Standard: 0.5% + $1.36 · Premium: 0.5% + $1.36 · Platinum: 0.4%
+Crypto, To a Plasma One member | All plans: Free
+Crypto, To an external wallet | All plans: Free
+## Cards
+Columns: Fee or limit · Standard · Premium · Platinum
+Virtual cards | Standard: 1 free, then $10 each · Premium: 2 free, then $10 each · Platinum: 3 free, then $10 each
+Physical cards | Standard: Not offered on this plan · Premium: 1 free, then $40 each · Platinum: 1 free, then $120 each
+Standard delivery | Standard: Not offered on this plan · Premium: $20 · Platinum: Free
+Express delivery | Standard: Not offered on this plan · Premium: $50 · Platinum: $30
+Each card dispute | Standard: $30 · Premium: $30 · Platinum: $30
+On Standard, residents of Algeria, Bangladesh, Egypt, Ethiopia, Libya, Morocco, Nigeria, Pakistan, Tunisia, and Yemen get no free virtual card: each costs $10.
+## Limits
+Columns: Fee or limit · Standard · Premium · Platinum
+Cash withdrawals, Each withdrawal | Standard: Up to $500 · Premium: Up to $1,000 · Platinum: Up to $5,000
+Cash withdrawals, Every 24 hours | Standard: Up to $1,000 · Premium: Up to $3,000 · Platinum: Up to $25,000
+Cash withdrawals, Withdrawals every 24 hours | Standard: Up to 2 · Premium: Up to 3 · Platinum: Up to 5
+Bank transfers, in and out, Each month | Standard: Up to $50,000 · Premium: Up to $500,000 · Platinum: Up to $2,500,000
+Smallest bank transfer in, US dollars by ACH | All plans: $5
+Smallest bank transfer in, US dollars by wire | All plans: $5
+Smallest bank transfer in, Euros by SEPA | All plans: €1
+Smallest bank transfer in, Pounds by Faster Payments | All plans: £3
+Smallest bank transfer in, Mexican pesos by SPEI | All plans: MX$50
+Smallest bank transfer in, Brazilian reais by Pix | All plans: R$10
+Smallest bank transfer in, Colombian pesos by Bre-B | All plans: COP 4,000
+AED account, Each transfer, 9pm to 9am UAE time | All plans: AED 50,000
+Cash limits include fees, and declined attempts count as withdrawals. The monthly bank transfer limit counts every transfer in and out together, in US dollars, USDC and USDT.
+## Examples
+Columns: Fee or limit · Standard · Premium · Platinum
+A $100 card payment in euros | Standard: $2.00 · Premium: $0.00, or $1.50 after $3,000 a month · Platinum: $0.00
+A $200 cash withdrawal in the US | All plans: $6.00
+Sending $1,000 to a US bank by ACH | Standard: $9.50 · Premium: $3.00 · Platinum: $2.50
+## Charged by others
+* ATM owners may add a fee, shown on the ATM before you confirm.
+* Your bank, and any bank a wire passes through, may charge to send or receive money.
+* The bank behind AED accounts charges AED 0.50 for an instant transfer, or AED 1.05 for a standard one.
+* Abroad, choose to pay in the local currency. A merchant that charges you in US dollars sets its own exchange rate.

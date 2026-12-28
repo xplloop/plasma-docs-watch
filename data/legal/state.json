@@ -1,0 +1,165 @@
+{
+ "/cardholder-agreement": {
+  "entries": [],
+  "title": "Lead Bank Prepaid Visa Cardholder Agreement"
+ },
+ "/legal": {
+  "entries": [
+   {
+    "href": "/legal/fees",
+    "section": "Fees and availability",
+    "text": "What each plan costs, and how much you can spend, withdraw and send.",
+    "title": "Fees and limits"
+   },
+   {
+    "href": "/legal/availability",
+    "section": "Fees and availability",
+    "text": "What you can use in the country where you live.",
+    "title": "Country availability"
+   },
+   {
+    "href": "/terms-of-service",
+    "section": "Plasma One",
+    "text": "Your agreement with Plasma for the app, website and services.",
+    "title": "Terms of Service"
+   },
+   {
+    "href": "/terms-of-service#appendix-i-plasma-one-prohibited-activities-list",
+    "section": "Plasma One",
+    "text": "Where Plasma One isn’t offered, and what it can’t be used for.",
+    "title": "Prohibited Activities List"
+   },
+   {
+    "href": "/membership-terms",
+    "section": "Plasma One",
+    "text": "How Standard, Premium and Platinum work, including rewards.",
+    "title": "Membership Terms"
+   },
+   {
+    "href": "/plasma-one-platinum-trial-terms",
+    "section": "Plasma One",
+    "text": "Who can try Platinum, and how the trial works.",
+    "title": "Platinum Trial Terms"
+   },
+   {
+    "href": "/plasma-one-earn-terms",
+    "section": "Plasma One",
+    "text": "How Earn vaults work, what they cost, and the risks of depositing.",
+    "title": "Plasma One Earn Terms"
+   },
+   {
+    "href": "/e-sign-consent",
+    "section": "Plasma One",
+    "text": "Your consent to receive documents and notices electronically.",
+    "title": "E-Sign and Electronic Communications Notice"
+   },
+   {
+    "href": "/plasma-one-us-card-terms",
+    "section": "Plasma One Cards",
+    "text": "Card agreement and disclosures for US residents.",
+    "title": "US Consumer Card Terms"
+   },
+   {
+    "href": "/plasma-one-international-card-terms",
+    "section": "Plasma One Cards",
+    "text": "Card terms and disclosures for residents outside the US.",
+    "title": "International Card Terms"
+   },
+   {
+    "href": "/cardholder-agreement",
+    "section": "Plasma One Cards",
+    "text": "Agreement and fee disclosures for the prepaid Visa card issued by Lead Bank.",
+    "title": "Lead Bank Cardholder Agreement"
+   },
+   {
+    "href": "/business-banking-addendum",
+    "section": "Plasma Business",
+    "text": "Additional terms for businesses using Plasma Business.",
+    "title": "Business Banking Addendum"
+   },
+   {
+    "href": "/business-rewards-terms",
+    "section": "Plasma Business",
+    "text": "Cashback and other rewards for Plasma Business.",
+    "title": "Business Rewards Terms"
+   },
+   {
+    "href": "/business-early-access-terms",
+    "section": "Plasma Business",
+    "text": "Terms for joining Plasma Business early access.",
+    "title": "Business Early Access Terms"
+   },
+   {
+    "href": "/us-business-terms",
+    "section": "Plasma Business",
+    "text": "Card terms and disclosures for US businesses.",
+    "title": "US Business Card Terms"
+   },
+   {
+    "href": "/international-business-terms",
+    "section": "Plasma Business",
+    "text": "Card terms and disclosures for businesses outside the US.",
+    "title": "International Business Card Terms"
+   },
+   {
+    "href": "/user-terms-business",
+    "section": "Plasma Business",
+    "text": "Terms for people a business authorizes to use its cards.",
+    "title": "Card Authorized User Terms"
+   },
+   {
+    "href": "/privacy-policy",
+    "section": "Privacy and cookies",
+    "text": "How we collect, use and protect your personal information.",
+    "title": "Privacy Policy"
+   },
+   {
+    "href": "/plasma-one-account-opening-privacy-notice",
+    "section": "Privacy and cookies",
+    "text": "How the card issuer handles your information when you open an account.",
+    "title": "Account Opening Privacy Notice"
+   },
+   {
+    "href": "/cookie-policy",
+    "section": "Privacy and cookies",
+    "text": "How we use cookies, and how to manage your choices.",
+    "title": "Cookie Policy"
+   },
+   {
+    "href": "/cookie-list",
+    "section": "Privacy and cookies",
+    "text": "Every cookie on our websites, what it does and how long it lasts.",
+    "title": "Cookie List"
+   },
+   {
+    "href": "/uk-disclaimer",
+    "section": "Regional notices",
+    "text": "The risk warning and important information for UK users.",
+    "title": "Notice to Users in the UK"
+   },
+   {
+    "href": "/terms-of-service#appendix-ii-plasma-one-uae-services-addendum",
+    "section": "Regional notices",
+    "text": "Additional terms for services in the United Arab Emirates.",
+    "title": "UAE Services Addendum"
+   }
+  ],
+  "title": "Legal"
+ },
+ "/legal/availability": {
+  "entries": [],
+  "title": "Country availability"
+ },
+ "/legal/fees": {
+  "entries": [],
+  "title": "Fees and limits"
+ },
+ "/membership-terms": {
+  "entries": [],
+  "title": "Plasma One Membership Terms"
+ },
+ "/plasma-one-international-card-terms": {
+  "entries": [],
+  "title": "Plasma One International Card Terms"
+ }
+}
