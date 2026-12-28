@@ -16,6 +16,7 @@ import json
 import os
 import re
 import sys
+import time
 import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -314,7 +315,9 @@ def assess(diff_text: str, system: str = SYSTEM) -> str:
     if not key or prov not in LLM or not diff_text.strip():
         return ""
     url, models = LLM[prov]
-    for model in models:
+    for n, model in enumerate(models * 3):         # up to 3 rounds, the free tier is sometimes overloaded
+        if n and n % len(models) == 0:
+            time.sleep(30)
         body = {"model": model, "temperature": 0.2, "max_tokens": 1500, "messages": [
             {"role": "system", "content": system}, {"role": "user", "content": diff_text[:12000]}]}
         if prov == "gemini":
