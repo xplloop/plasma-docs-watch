@@ -17,6 +17,10 @@ on:
         description: "With replay_sha: md = crossed out/bold, ansi = red/green colour block"
         required: false
         default: ""
+      legal_selftest:
+        description: "Test only: legal pages check with invented changes, prints the result (no post, no save)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -46,15 +50,28 @@ jobs:
           git checkout "$SHA" -- data/pages.json data/docs-full.txt
           python3 scripts/check.py
       - name: Check docs and post changes to Discord
-        if: ${{ github.event.inputs.replay_sha == '' }}
+        if: ${{ !github.event.inputs.replay_sha && github.event.inputs.legal_selftest != 'true' }}
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           DIFF_STYLE: ${{ vars.DIFF_STYLE || 'md' }}
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
           LLM_PROVIDER: ${{ vars.LLM_PROVIDER || 'gemini' }}
         run: python3 scripts/check.py
+      - name: Test legal pages check (prints only)
+        if: ${{ github.event.inputs.legal_selftest == 'true' }}
+        env:
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_PROVIDER: ${{ vars.LLM_PROVIDER || 'gemini' }}
+        run: python3 scripts/legal.py --selftest
+      - name: Check legal pages and post changes to Discord
+        if: ${{ !cancelled() && !github.event.inputs.replay_sha && github.event.inputs.legal_selftest != 'true' }}
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_PROVIDER: ${{ vars.LLM_PROVIDER || 'gemini' }}
+        run: python3 scripts/legal.py
       - name: Save state
-        if: ${{ github.event.inputs.replay_sha == '' }}
+        if: ${{ !cancelled() && !github.event.inputs.replay_sha && github.event.inputs.legal_selftest != 'true' }}
         run: |
           git config user.name "plasma-docs-watch"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
