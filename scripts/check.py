@@ -3,13 +3,14 @@
 
 Reads https://docs.plasma.org/sitemap.xml (English pages under /docs/)
 and llms-full.txt (full text). Compares with the state saved in data/.
-On changes it posts to Discord via the webhook in DISCORD_WEBHOOK_URL,
-with a short summary per page of what changed in the text,
-then saves the new state (the workflow commits it).
+On changes it posts to Discord via the webhook in DISCORD_WEBHOOK_URL, writes the same
+to data/log/docs.md, then saves the new state (the workflow commits it).
 
-Summaries: the old and new text of each changed page are compared line by line.
-Up to two changes per page are shown as short excerpts (Removed / Added / Changed).
-No AI: GitHub Models was retired in July 2026, and paid APIs are not wanted.
+Each changed page shows the section heading and the changed paragraph once: removed words
+crossed out, new words bold (DIFF_STYLE=ansi: red/green colour block instead).
+On top comes a short AI assessment (Gemini free tier, secret LLM_API_KEY), clearly labelled.
+Without a key, or if the model does not answer, the post goes out without it.
+Helpers of this file are also used by legal.py.
 """
 import difflib
 import json
