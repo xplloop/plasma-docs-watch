@@ -4,60 +4,24 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   probe:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Fetch legal pages twice and compare visible text
-        shell: python
+      - uses: actions/checkout@v5
+      - name: Save the raw pages to the temporary branch legal-probe
         run: |
-          import hashlib, re, time, urllib.request
-          from html.parser import HTMLParser
-          PAGES = ["legal", "legal/fees", "legal/availability", "membership-terms",
-                   "cardholder-agreement", "plasma-one-international-card-terms"]
-          class T(HTMLParser):
-              def __init__(s):
-                  super().__init__(); s.out=[]; s.skip=0
-              def handle_starttag(s, t, a):
-                  if t in ("script","style","noscript","svg"): s.skip+=1
-              def handle_endtag(s, t):
-                  if t in ("script","style","noscript","svg") and s.skip: s.skip-=1
-              def handle_data(s, d):
-                  if not s.skip and d.strip(): s.out.append(" ".join(d.split()))
-          def get(p):
-              req = urllib.request.Request("https://www.plasma.org/"+p, headers={"User-Agent": "plasma-docs-watch (Plasma Community Discord)"})
-              with urllib.request.urlopen(req, timeout=30) as r:
-                  return r.status, r.read().decode("utf-8","replace")
-          first = {}
-          for p in PAGES:
-              try:
-                  st, html = get(p); t = T(); t.feed(html); txt = "\n".join(t.out)
-                  first[p] = txt
-                  print(f"== {p}: HTTP {st}, html {len(html)} B, text {len(txt)} chars, {len(t.out)} lines, sha {hashlib.sha1(txt.encode()).hexdigest()[:10]}")
-                  print("   start:", txt[:200].replace("\n"," | "))
-                  mid = len(t.out)//2
-                  print("   middle:", " | ".join(t.out[mid:mid+4])[:300])
-              except Exception as e:
-                  print(f"== {p}: FAILED {e}")
-          print("\n--- full text legal ---\n" + first.get("legal","")[:7000])
-          print("\n--- full text fees ---\n" + first.get("legal/fees","")[:9000])
-          for p in PAGES[2:]:
-              print(f"\n--- first/last of {p} ---\n" + first.get(p,"")[:900] + "\n [...] \n" + first.get(p,"")[-900:])
-          st, html = get("legal")
-          print("\n--- links in legal ---"); print("\n".join(sorted(set(re.findall(r'href="([^"]+)"', html)))))
-          time.sleep(45)
-          print("\n--- second fetch ---")
-          for p in PAGES:
-              try:
-                  st, html = get(p); t = T(); t.feed(html); txt = "\n".join(t.out)
-                  same = txt == first.get(p)
-                  print(f"== {p}: HTTP {st}, text {len(txt)} chars, identical={same}")
-                  if not same and p in first:
-                      import difflib
-                      d = [l for l in difflib.unified_diff(first[p].split("\n"), txt.split("\n"), lineterm="", n=0) if not l.startswith(("---","+++","@@"))]
-                      print("   diff:", d[:10])
-              except Exception as e:
-                  print(f"== {p}: FAILED {e}")
+          mkdir -p probe
+          for p in legal legal/fees legal/availability membership-terms cardholder-agreement plasma-one-international-card-terms; do
+            f="probe/$(echo $p | tr / _).html"
+            curl -sL -A "plasma-docs-watch (Plasma Community Discord)" --max-time 40 -w "$p %{http_code} %{url_effective} %{size_download}\n" -o "$f" "https://www.plasma.org/$p"
+          done
+          git config user.name "plasma-docs-watch"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -q -b legal-probe
+          git add -f probe
+          git commit -q -m "Temporary probe data"
+          git push -f origin legal-probe
