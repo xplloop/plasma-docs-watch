@@ -1,0 +1,31 @@
+name: Legal pages probe (test, posts nothing)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+      - name: Save the raw pages to the temporary branch legal-probe
+        run: |
+          P="legal legal/fees legal/availability terms-of-service membership-terms plasma-one-platinum-trial-terms plasma-one-earn-terms e-sign-consent plasma-one-us-card-terms plasma-one-international-card-terms cardholder-agreement business-banking-addendum business-rewards-terms business-early-access-terms us-business-terms international-business-terms user-terms-business privacy-policy plasma-one-account-opening-privacy-notice cookie-policy cookie-list uk-disclaimer"
+          for round in a b; do
+            mkdir -p probe/$round
+            for p in $P; do
+              f="probe/$round/$(echo $p | tr / _).html"
+              curl -sL -A "plasma-docs-watch (Plasma Community Discord)" --max-time 40 -w "$p %{http_code} %{url_effective} %{size_download}\n" -o "$f" "https://www.plasma.org/$p"
+            done | tee probe/$round.txt
+            sleep 30
+          done
+          git config user.name "plasma-docs-watch"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -q -b legal-probe
+          git add -f probe
+          git commit -q -m "Temporary probe data"
+          git push -f origin legal-probe
