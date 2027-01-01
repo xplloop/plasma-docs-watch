@@ -5,7 +5,7 @@ Automations for the unofficial **Plasma Community** Discord (not affiliated with
 | Workflow | Schedule | What it does |
 |---|---|---|
 | `docs-watch.yml` | every 6 h | Checks docs.plasma.org (sitemap dates + full text, `scripts/check.py`) and the legal pages on www.plasma.org (`scripts/legal.py`), posts changes to #dev-updates |
-| `xpl-data.yml` | hourly | Stats channels (price, XPL locked, next unlock), weekly report and unlock reminders in #xpl-data, whale alerts in #whale-alerts, watchdog DM to the server owner if something breaks |
+| `xpl-data.yml` | hourly | Stats channels (price, XPL locked, next unlock), weekly report and unlock reminders in #xpl-data, whale alerts in #whale-alerts, watchdog DM to the server owner if something breaks or if team/investor wallets seem to split large moves into portions below the alert threshold |
 | `whale-replay.yml` | manual | Prints whale alerts for given transactions, posts nothing |
 | `whale-analysis.yml`, `whale-calibrate.yml` | manual | One-off analyses used to set the whale alert thresholds |
 
@@ -24,10 +24,11 @@ Diffs and on-chain numbers are facts. "AI assessment" sections are written by a 
 
 ## Legal pages
 
-Watched: `/legal`, `/legal/fees`, `/legal/availability`, `/membership-terms`, `/cardholder-agreement`, `/plasma-one-international-card-terms`. To add a page, add its path to `PAGES` in `scripts/legal.py`; the next run saves its baseline without posting.
+Watched: the overview `/legal` and every document linked there (21 on 2027-01-01). Documents that Plasma adds to the overview are picked up automatically, their first wording is saved without a post. A document that disappears from the overview stays watched as long as its page exists.
 
 - Only the visible text is compared, not the HTML. Table rows are read with their column names, check mark icons as "Available" / "Not available".
 - `/legal`: new, removed, renamed and moved entries are reported one by one. The legal notes in the page footer are included.
+- `/cookie-list`: the table itself is loaded by a script and cannot be read, only the text around it is compared.
 - "Last verified <date>" is ignored, it is only the time of the request.
 - A change must look the same in a second request 20 seconds later. A page that cannot be read keeps its old state. A 404 or a redirect is reported once.
 - Saved wording: `data/legal/*.txt`, the history is in the git log.
@@ -41,7 +42,7 @@ Watched: `/legal`, `/legal/fees`, `/legal/availability`, `/membership-terms`, `/
 ## Settings
 
 Secrets (repository settings, never in code): `DISCORD_WEBHOOK_URL`, `DISCORD_BOT_TOKEN`, `XPL_DATA_WEBHOOK`, `WHALE_WEBHOOK`, `LLM_API_KEY` (optional, for the AI assessment).
-Variables (optional): `LLM_PROVIDER` (`gemini` or `groq`), `DIFF_STYLE` (`md` or `ansi`, docs posts only).
+Variables (optional): `LLM_PROVIDER` (`gemini` or `groq`), `DIFF_STYLE` (`ansi` = red/green, default; `md` = crossed out/bold). The logs always use crossed out/bold.
 
 Public on purpose: scheduled workflows did not fire while the repo was private. The hourly state commits in `data/` keep the repo active, so GitHub does not pause the schedules.
 
