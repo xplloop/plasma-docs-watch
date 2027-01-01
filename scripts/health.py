@@ -9,6 +9,7 @@ only when something needs attention, at most once per problem per day:
   (@Plasma itself often posts nothing for 5-8 days, so #plasma-x is not a usable signal.)
 - a workflow keeps failing (3 runs in a row) or has not run for many hours
 - GitHub skipped the hourly runs for a long time (gap noticed on the next run)
+- team/investor wallets seem to split large moves into portions below the whale alert threshold
 """
 import datetime as dt
 import json
@@ -26,6 +27,13 @@ WORKFLOWS = {  # file -> (label, max hours since last run)
     "docs-watch.yml": ("Docs- und Rechtsseiten-Wächter (alle 6 Std.)", 20),
 }
 REMIND_HOURS = 24
+REMIND_OVERRIDE = {"split": 14 * 24}     # hours, for hints that are not outages
+WHALE_STATE = "data/whale-state.json"
+# Splitting check. Normal since the unlock in Sep 2026: each wallet passes on its monthly share once,
+# 0.5-3M XPL, about 15M XPL in 30 days over all wallets (checked 2027-01-01).
+SPLIT_MAX = 5e6                          # insider threshold in whale.py
+SPLIT_WALLET = (3, 14, 5e6)              # one wallet: at least 3 small moves in 14 days, together 5M+
+SPLIT_ALL = (30, 30e6)                   # all wallets: small moves of 30 days together 30M+
 
 
 def http(url, data=None, headers=None, method=None):
@@ -53,6 +61,30 @@ def github(path):
 
 def ts(s):
     return dt.datetime.fromisoformat(s.replace("Z", "+00:00"))
+
+
+def split_hint(now, path=WHALE_STATE):
+    """Text if team/investor wallets move unusually much in portions below the alert threshold, else ''."""
+    log = [(ts(e["t"]), e["a"], e["v"]) for e in json.load(open(path)).get("insider_log", []) if e["v"] < SPLIT_MAX]
+    labels = {}
+    for line in open("scripts/watchlist.csv", encoding="utf-8").read().splitlines()[1:]:
+        cells = line.split(";")
+        labels[cells[0].lower()] = cells[1]
+    count, days, total = SPLIT_WALLET
+    found = []
+    for a in sorted({a for _, a, _ in log}):
+        v = [x for t, b, x in log if b == a and now - t <= dt.timedelta(days=days)]
+        if len(v) >= count and sum(v) >= total:
+            found.append(f"{labels.get(a, a)}: {len(v)} Bewegungen in {days} Tagen, zusammen {sum(v) / 1e6:.1f} Mio. XPL")
+    days, total = SPLIT_ALL
+    s = sum(x for t, _, x in log if now - t <= dt.timedelta(days=days))
+    if s >= total:
+        found.append(f"alle Team-/Investor-Wallets zusammen: {s / 1e6:.1f} Mio. XPL in kleinen Portionen in {days} Tagen "
+                     "(üblich sind rund 15 Mio.)")
+    if not found:
+        return ""
+    return ("Team-/Investor-Wallets bewegen auffällig viel XPL in Portionen unter der Alarmschwelle von 5 Mio.: "
+            + "; ".join(found) + ". Sag Claude im Projekt PLASMA - XPL: „Wal-Schwelle prüfen“.")
 
 
 def main():
@@ -108,9 +140,17 @@ def main():
     except Exception as e:
         print("x canary check:", e)
 
-    # send at most one DM per problem per REMIND_HOURS
+    # 5. large moves split into small portions?
+    try:
+        hint = split_hint(now)
+        if hint:
+            problems["split"] = hint
+    except Exception as e:
+        print("split check:", e)
+
+    # send at most one DM per problem per REMIND_HOURS (or its REMIND_OVERRIDE)
     sent = state.setdefault("sent", {})
-    due = [k for k in problems if not sent.get(k) or (now - ts(sent[k])).total_seconds() > REMIND_HOURS * 3600]
+    due = [k for k in problems if not sent.get(k) or (now - ts(sent[k])).total_seconds() > REMIND_OVERRIDE.get(k, REMIND_HOURS) * 3600]
     if due:
         text = "⚠️ **Plasma Community – Automatik-Wächter**\n\n" + "\n\n".join(f"• {problems[k]}" for k in due)
         try:
@@ -122,7 +162,7 @@ def main():
         except Exception as e:
             print("DM failed:", e)
     for k in list(sent):
-        if k not in problems:
+        if k not in problems and k not in REMIND_OVERRIDE:
             del sent[k]          # resolved -> alert again if it comes back
     state["last_run"] = now.isoformat()
     os.makedirs("data", exist_ok=True)

@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
 """Plasma legal pages watcher (unofficial, Plasma Community Discord).
 
-Reads the public legal pages on www.plasma.org (list in PAGES), compares only the visible text
-with the last saved state, posts changes to the same Discord channel as the docs watcher and
-writes them to data/log/legal.md (same format as docs.md).
+Reads the legal overview www.plasma.org/legal and every document linked there, compares only the
+visible text with the last saved state, posts changes to the same Discord channel as the docs
+watcher (red = removed, green = new) and writes them to data/log/legal.md (same format as docs.md).
+
+Documents that Plasma adds to the overview are picked up automatically. A document that disappears
+from the overview stays watched as long as its page exists.
 
 What counts as visible text: everything in <main> except navigation, scripts and form controls.
 Table rows become "Row: Column: value · Column: value", check mark icons are read from their
@@ -35,14 +38,6 @@ import feedlog
 
 SITE = "https://www.plasma.org"
 OVERVIEW = "/legal"
-PAGES = [
-    OVERVIEW,
-    "/legal/fees",
-    "/legal/availability",
-    "/membership-terms",
-    "/cardholder-agreement",
-    "/plasma-one-international-card-terms",
-]
 DIR = "data/legal"
 STATE = f"{DIR}/state.json"
 LOG_URL = "https://github.com/xplloop/plasma-docs-watch/blob/main/data/log/legal.md"
@@ -50,7 +45,6 @@ IGNORE = re.compile(r"^Last verified\b.{0,40}$")
 FOOTER_HEAD = "Legal notes in the page footer"
 CONFIRM_SECONDS = 20
 COLOR = 0x8B7CF6
-FOOTER = "Crossed out = removed · bold = new. Generated automatically from the visible page text."
 SYSTEM = (
     "You assess changes to the public legal pages (terms, fees, card agreements, country availability) of Plasma, "
     "a stablecoin company with the app and card Plasma One, for an unofficial community Discord. "
@@ -344,13 +338,14 @@ def cut(s: str, n: int) -> str:
     return s if n <= 0 or len(s) <= n else s[:n].rsplit(" ", 1)[0] + " …"
 
 
-def render(old_t: str, new_t: str, short: bool) -> tuple:
+def render(old_t: str, new_t: str, short: bool, style: str) -> tuple:
     """(text, complete). short=True: for Discord, long paragraphs trimmed. short=False: full wording for the log."""
-    parts, last_head, complete, limit = [], "", True, 2600
+    parts, last_head, complete = [], "", True
     for rem, add, head in check.changes_ctx(old_t, new_t):
         for r, a in pair(rem, add):
+            lead = ""
             if head and head != last_head and check.clean(r or a) != head:
-                parts.append(f"**§ {check.esc(head)}**")
+                lead = f"**§ {check.esc(head)}**\n"
                 last_head = head
             segs = check.segments(r, a) if r and a else None
             if segs:
@@ -358,21 +353,18 @@ def render(old_t: str, new_t: str, short: bool) -> tuple:
                     t = trim(segs, 40)
                     complete = complete and t == [list(x) for x in segs]
                     segs = t
-                parts.append("✏️ " + check.inline(segs, "md"))
-                continue
-            for line, mark in ((r, "➖ **Removed:** ~~{}~~"), (a, "➕ **Added:** {}")):
-                if line:
-                    c = cut(check.clean(line), 700 if short else 0)
-                    complete = complete and c == check.clean(line)
-                    parts.append(mark.format(check.esc(c)))
-    if not short:
-        return "\n\n".join(parts), True
-    text = ""
-    for i, part in enumerate(parts):
-        if text and len(text) + len(part) > limit:
-            return text + "\n\n…and more changes on this page.", False
-        text += ("\n\n" if text else "") + part
-    return text[:3900], complete
+                new = [check.show_changed(segs, style)]
+            else:
+                new = []
+                for line, added in ((r, False), (a, True)):
+                    if line:
+                        c = cut(check.clean(line), 700 if short else 0)
+                        complete = complete and c == check.clean(line)
+                        new.append(check.show_line(c, added, style))
+            new[0] = lead + new[0]
+            parts += new
+    text, all_shown = check.stack(parts, 2600 if short else 10 ** 9)
+    return text, complete and all_shown
 
 
 def entry_line(e: dict) -> str:
@@ -381,7 +373,14 @@ def entry_line(e: dict) -> str:
     return f"**[{check.esc(e['title'])}]({SITE}{e['href']})**{desc}{where}"
 
 
-def entry_changes(old: list, new: list) -> list:
+def swap(old: str, new: str, style: str) -> str:
+    if style == "ansi":
+        return "\n" + check.block(check.inline([["~", [old] if old else [], [new] if new else []]], "ansi"))
+    return " " + " ".join(x for x in (f"~~{check.esc(old)}~~" if old else "",
+                                      f"**{check.esc(new)}**" if new else "") if x)
+
+
+def entry_changes(old: list, new: list, style: str) -> list:
     """Explicit messages for the list of documents on /legal."""
     o, n = {e["href"]: e for e in old}, {e["href"]: e for e in new}
     gone, fresh = [e for h, e in o.items() if h not in n], [e for h, e in n.items() if h not in o]
@@ -398,7 +397,7 @@ def entry_changes(old: list, new: list) -> list:
         if h in o:
             for key, name in (("title", "Entry renamed"), ("text", "Entry description changed")):
                 if o[h][key] != e[key]:
-                    out.append(f"✏️ **{name}** ({SITE}{h}): ~~{check.esc(o[h][key])}~~ **{check.esc(e[key])}**")
+                    out.append(f"✏️ **{name}** ({SITE}{h}):" + swap(o[h][key], e[key], style))
             if o[h].get("section") != e.get("section"):
                 out.append(f"✏️ **Entry moved:** {check.esc(e['title'])}, from section "
                            f"“{check.esc(o[h].get('section', ''))}” to “{check.esc(e.get('section', ''))}”")
@@ -414,25 +413,25 @@ def compare(path: str, old: dict, new: dict) -> dict:
         msg = (f"🗑️ **Page no longer available** (HTTP {new['gone']}). The last saved wording stays in the "
                f"repository." if "gone" in new else f"➡️ **Page now redirects to** {new['redirect']}")
         return {"title": title, "short": msg, "full": msg, "ai": msg, "complete": True}
-    parts = []
-    if old.get("gone") or old.get("redirect"):
-        parts.append("♻️ **Page is available again.**")
-    if old.get("title") and old["title"] != new["title"]:
-        parts.append(f"✏️ **Page title:** ~~{check.esc(old['title'])}~~ **{check.esc(new['title'])}**")
-    if path == OVERVIEW:
-        parts += entry_changes(old.get("entries", []), new["entries"])
-    short, complete = render(old.get("text", ""), new["text"], True)
-    full, _ = render(old.get("text", ""), new["text"], False)
-    if not parts and not full:
+    def head(style):
+        parts = []
+        if old.get("gone") or old.get("redirect"):
+            parts.append("♻️ **Page is available again.**")
+        if old.get("title") and old["title"] != new["title"]:
+            parts.append("✏️ **Page title:**" + swap(old["title"], new["title"], style))
+        if path == OVERVIEW:
+            parts += entry_changes(old.get("entries", []), new["entries"], style)
+        return parts
+
+    full, _ = render(old.get("text", ""), new["text"], False, "md")
+    full_head = "\n\n".join(head("md"))
+    if not full_head and not full:
         return {}
-    head = "\n\n".join(parts)
-    if len(head) > 1300:
-        short_head, complete = cut(head, 1300), False
-    else:
-        short_head = head
+    short, complete = render(old.get("text", ""), new["text"], True, check.STYLE)
+    short_head, all_shown = check.stack(head(check.STYLE), 1200)
     return {"title": title, "short": "\n\n".join(x for x in (short_head, short) if x),
-            "full": "\n\n".join(x for x in (head, full) if x), "complete": complete,
-            "ai": "\n\n".join(x for x in (head, check.diff_block(old, new, 5000)) if x)}
+            "full": "\n\n".join(x for x in (full_head, full) if x), "complete": complete and all_shown,
+            "ai": "\n\n".join(x for x in (full_head, check.diff_block(old, new, 5000)) if x)}
 
 
 # ---------- state ----------
@@ -470,7 +469,7 @@ def publish(changes: list, to_log: bool = True) -> None:
         more = "" if c["complete"] else f"\n\n[Full old and new wording]({LOG_URL})"
         embeds.append({"title": f"⚖️ {c['title']}"[:250], "url": SITE + path,
                        "description": c["short"][:3900] + more, "color": COLOR})
-    embeds[-1]["footer"] = {"text": FOOTER}
+    embeds[-1]["footer"] = {"text": check.FOOTER_ANSI if check.STYLE == "ansi" else check.FOOTER}
     note = check.assess("\n\n".join(f"## {c['title']} ({p})\n{c['ai']}" for p, c in changes), SYSTEM)
     if note:
         embeds.insert(0, {"title": "🧭 In short", "description": note, "color": 0xF5A524,
@@ -489,15 +488,33 @@ def publish(changes: list, to_log: bool = True) -> None:
     feedlog.log("legal", label.replace("Plasma legal", "Legal"), "\n\n".join(body))
 
 
+def linked(overview: dict) -> list:
+    """Paths of the documents linked in the overview, without #sections, each once."""
+    out = []
+    for e in overview.get("entries", []):
+        path = e["href"].split("#")[0].split("?")[0].rstrip("/")
+        if path and path != OVERVIEW and path not in out:
+            out.append(path)
+    return out
+
+
+def pages(state: dict) -> list:
+    return [OVERVIEW] + [p for p in state if p != OVERVIEW]
+
+
 def main() -> int:
     state, changes, errors, first = load(), [], [], []
-    for path in PAGES:
+    todo = pages(state)
+    for path in todo:                          # the overview comes first and may add documents to the list
         try:
             new = fetch(path)
+            if path == OVERVIEW:
+                todo += [p for p in linked(new) if p not in todo]
             old = state.get(path)
             if old is None:
-                if "text" not in new:
-                    raise PageError(f"not readable on first visit: {new}")
+                if "text" not in new:                  # dead or redirected link, try again next time
+                    print(f"{path}: no page to save yet {new}")
+                    continue
                 state[path] = new
                 first.append(path)
                 continue
@@ -519,7 +536,7 @@ def main() -> int:
     save(state)
     if first:
         print("Baseline saved, nothing posted: " + ", ".join(first))
-    print(f"{len(changes)} changed, {len(PAGES) - len(errors)} of {len(PAGES)} pages read.")
+    print(f"{len(changes)} changed, {len(todo) - len(errors)} of {len(todo)} pages read.")
     for e in errors:
         print("ERROR " + e, file=sys.stderr)
     return 1 if errors else 0
@@ -528,11 +545,17 @@ def main() -> int:
 def selftest() -> int:
     """Reads the live pages, invents an older version of them and prints the resulting post. Saves nothing."""
     os.environ.pop("DISCORD_WEBHOOK_URL", None)
-    changes = []
-    for path in PAGES:
+    changes, saved = [], load()
+    todo = pages(saved)
+    for path in todo:
         new = fetch(path)
+        if "text" not in new:
+            print(f"{path}: {new}")
+            continue
+        if path == OVERVIEW:
+            todo += [p for p in linked(new) if p not in todo]
         print(f"{path}: {new['title']}, {len(new['text'])} characters, {len(new['entries'])} entries, "
-              f"unchanged vs. saved state: {not compare(path, load().get(path, new), new)}")
+              f"unchanged vs. saved state: {not compare(path, saved.get(path, new), new)}")
         old = json.loads(json.dumps(new))
         if path == OVERVIEW:
             del old["entries"][3]

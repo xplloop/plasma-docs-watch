@@ -7,7 +7,7 @@ On changes it posts to Discord via the webhook in DISCORD_WEBHOOK_URL, writes th
 to data/log/docs.md, then saves the new state (the workflow commits it).
 
 Each changed page shows the section heading and the changed paragraph once: removed words
-crossed out, new words bold (DIFF_STYLE=ansi: red/green colour block instead).
+red [-…-], new words green [+…+] (DIFF_STYLE=md: crossed out / bold instead).
 On top comes a short AI assessment (Gemini free tier, secret LLM_API_KEY), clearly labelled.
 Without a key, or if the model does not answer, the post goes out without it.
 Helpers of this file are also used by legal.py.
@@ -33,7 +33,7 @@ UA = {"User-Agent": "plasma-docs-watch (Plasma Community Discord)"}
 MAX_SUMMARIES = 12
 FOOTER = "Crossed out = removed · bold = new. Generated automatically from the page text."
 FOOTER_ANSI = "Red [-…-] = removed · green [+…+] = new. Generated automatically from the page text."
-STYLE = "ansi" if os.environ.get("DIFF_STYLE", "").strip().lower() == "ansi" else "md"
+STYLE = "md" if os.environ.get("DIFF_STYLE", "").strip().lower() == "md" else "ansi"
 
 
 def fetch(path: str) -> bytes:
@@ -238,37 +238,61 @@ def block(text: str) -> str:
     return "```ansi\n" + text.replace("```", "ʼʼʼ") + "\n```"
 
 
+def show_changed(segs: list, style: str) -> str:
+    line = inline(segs, style)
+    return "✏️ **Changed**\n" + block(line) if style == "ansi" else "✏️ " + line
+
+
+def show_line(line: str, added: bool, style: str) -> str:
+    """A line that was removed or added as a whole."""
+    name = "Added" if added else "Removed"
+    if style == "ansi":
+        return f"{'🟢' if added else '🔴'} **{name}**\n" + block((GREEN if added else RED) + line + OFF)
+    return f"➕ **{name}:** {esc(line)}" if added else f"➖ **{name}:** ~~{esc(line)}~~"
+
+
+def fit(part: str, n: int) -> str:
+    """Cut one change to n characters without leaving a colour block open."""
+    if len(part) <= n:
+        return part
+    if part.endswith("\n```"):
+        return part[:n - 12].rsplit(" ", 1)[0] + " …" + OFF + "\n```"
+    return part[:n - 2].rsplit(" ", 1)[0] + " …"
+
+
+def stack(parts: list, limit: int) -> tuple:
+    """(text, complete): changes below each other, a section heading sticks to what follows."""
+    text = ""
+    for part in parts:
+        room = limit - len(text)
+        if text and len(part) > room:
+            return text + "\n\n…and more changes on this page.", False
+        if len(part) > limit:
+            return text + fit(part, limit), False
+        sep = "" if not text else "\n" if text.endswith("\n```") else "\n\n"
+        text += sep + part
+    return text, True
+
+
 def render_changes(old_t: str, new_t: str, title: str = "", style: str = "md", limit: int = 2500) -> str:
     """All changes of a page: section heading, then every paragraph once with the change marked inside."""
     parts, last_head = [], None
     for rem, add, head in changes_ctx(old_t, new_t):
         own = {clean(x) for x in rem + add}
         show = head if head and head != title and head not in own else ""
-        if show != last_head and show:
-            parts.append(f"**§ {esc(show)}**")
+        lead = f"**§ {esc(show)}**\n" if show and show != last_head else ""
         last_head = show
         for k in range(max(len(rem), len(add))):
             r = rem[k] if k < len(rem) else None
             a_ = add[k] if k < len(add) else None
             segs = segments(r, a_) if r is not None and a_ is not None else None
             if segs:
-                line = inline(segs, style)
-                parts.append("✏️ **Changed**\n" + block(line) if style == "ansi" else "✏️ " + line)
-                continue
-            if r is not None:
-                parts.append("➖ **Removed**\n" + block(RED + clean(r) + OFF) if style == "ansi"
-                             else "➖ **Removed:** ~~" + esc(clean(r)) + "~~")
-            if a_ is not None:
-                parts.append("➕ **Added**\n" + block(GREEN + clean(a_) + OFF) if style == "ansi"
-                             else "➕ **Added:** " + esc(clean(a_)))
-    text = ""
-    for i, part in enumerate(parts):
-        if len(text) + len(part) > limit:
-            text += "\n\n…and more changes on the page."
-            break
-        text += ("\n" if text and (part.startswith("```") or text.endswith("**") and style == "md" and False) else
-                 "\n\n" if text else "") + part
-    return text
+                new = [show_changed(segs, style)]
+            else:
+                new = [show_line(clean(x), plus, style) for x, plus in ((r, False), (a_, True)) if x is not None]
+            new[0], lead = lead + new[0], ""
+            parts += new
+    return stack(parts, limit)[0]
 
 
 # ---------- full diff for Discord ----------
