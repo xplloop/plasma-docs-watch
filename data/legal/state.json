@@ -1,7 +1,35 @@
 {
+ "/business-banking-addendum": {
+  "entries": [],
+  "title": "Plasma Business Banking Addendum"
+ },
+ "/business-early-access-terms": {
+  "entries": [],
+  "title": "Plasma Business Early Access Terms"
+ },
+ "/business-rewards-terms": {
+  "entries": [],
+  "title": "Plasma Business Rewards Terms"
+ },
  "/cardholder-agreement": {
   "entries": [],
   "title": "Lead Bank Prepaid Visa Cardholder Agreement"
+ },
+ "/cookie-list": {
+  "entries": [],
+  "title": "Cookie List"
+ },
+ "/cookie-policy": {
+  "entries": [],
+  "title": "Cookie Policy"
+ },
+ "/e-sign-consent": {
+  "entries": [],
+  "title": "E-Sign & Electronic Communications Notice"
+ },
+ "/international-business-terms": {
+  "entries": [],
+  "title": "PLASMA SPEND CARD TERMS"
  },
  "/legal": {
   "entries": [
@@ -158,8 +186,44 @@
   "entries": [],
   "title": "Plasma One Membership Terms"
  },
+ "/plasma-one-account-opening-privacy-notice": {
+  "entries": [],
+  "title": "Account Opening Privacy Notice"
+ },
+ "/plasma-one-earn-terms": {
+  "entries": [],
+  "title": "Plasma One Earn Terms"
+ },
  "/plasma-one-international-card-terms": {
   "entries": [],
   "title": "Plasma One International Card Terms"
+ },
+ "/plasma-one-platinum-trial-terms": {
+  "entries": [],
+  "title": "PLASMA ONE PLATINUM TRIAL - SUPPLEMENTAL TERMS"
+ },
+ "/plasma-one-us-card-terms": {
+  "entries": [],
+  "title": "U.S. Consumer Card Terms"
+ },
+ "/privacy-policy": {
+  "entries": [],
+  "title": "PRIVACY POLICY"
+ },
+ "/terms-of-service": {
+  "entries": [],
+  "title": "TERMS OF SERVICE"
+ },
+ "/uk-disclaimer": {
+  "entries": [],
+  "title": "Notice to Users in the UK"
+ },
+ "/us-business-terms": {
+  "entries": [],
+  "title": "PLASMA SPEND CARD TERMS"
+ },
+ "/user-terms-business": {
+  "entries": [],
+  "title": "PLASMA CARD AUTHORIZED USER TERMS"
  }
 }

@@ -1,0 +1,20 @@
+This policy explains how Plasma uses cookies across our services and communications. Our Privacy Policy explains how we use your personal data and the rights you have.
+## What are cookies and what do they do?
+Cookies are small text files placed on your device when you visit a website. We also use browser storage and pixels, which do a similar job, and we call all of these "cookies" in this policy.
+Some cookies are ours. Others belong to companies whose tools run on our site, such as Google, X and Meta. Those companies control their own cookies and may read them on other websites.
+## How do we use cookies?
+We use four types of cookie on our websites.
+* Necessary cookies keep the site secure, remember your cookie choices and your language, and provide features you ask for. They are always on.
+* Functional cookies remember your preferences between visits.
+* Analytics cookies tell us how people use the site and which campaigns bring them here.
+* Advertising cookies measure our ad campaigns and let Google, X and Meta show you relevant Plasma ads on other sites. Google, X and Meta control these cookies. You can manage this in your Google, X and Meta ad settings.
+You can choose whether we use Functional, Analytics and Advertising cookies through the cookie banner or "Your privacy choices" in the footer.
+In the Plasma One app we use software development kits and device identifiers to run and secure the app, remember your settings, measure usage and detect fraud. These are necessary to provide the app and cannot be turned off. You can manage app tracking permissions in your device settings.
+For every cookie we use, who sets it and how long it lasts, see our cookie list.
+Our marketing emails may contain a pixel that tells us if you opened the email or clicked a link. To block it, turn off external images in your email app.
+## Can I change my preferences?
+Yes. When you first visit, the banner lets you Accept All, Reject All or choose each type. You can change your mind at any time by clicking "Your privacy choices" in the footer.
+You can also block or delete cookies in your browser settings. If you block necessary cookies, some parts of the site may not work. Our cookie list shows every cookie we use so you can decide what to block.
+## Changes and questions
+If we change the cookies we use, we will update our cookie list. If we change how we use cookies, we will update this policy. If we want to use cookies for a new optional purpose, we will ask for your consent first.
+Questions? Email [email protected].

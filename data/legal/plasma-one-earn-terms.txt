@@ -1,0 +1,115 @@
+Earn puts your stablecoins to work onchain. These Plasma One Earn Terms (these "Terms") explain how Earn works, who does what, what it costs and what can go wrong. They form part of our Terms of Service. "Plasma", "we" and "you" have the meanings given there, as do other capitalized terms not defined here. Earn is the "Vault Services" described in the Terms of Service.
+BY DEPOSITING INTO A VAULT, OR KEEPING A POSITION IN A VAULT AFTER THESE TERMS HAVE BEEN MADE AVAILABLE TO YOU, YOU AGREE TO THESE TERMS, INCLUDING THE RISK DISCLOSURE IN SCHEDULE 1, AND TO THE TERMS OF SERVICE, INCLUDING THE ARBITRATION AGREEMENT AND CLASS-ACTION AND JURY-TRIAL WAIVERS IN SECTION 15.
+EARN IS NOT A BANK ACCOUNT, A SAVINGS ACCOUNT OR A DEPOSIT. ASSETS IN A VAULT ARE NOT INSURED OR GUARANTEED BY PLASMA, BY ANY GOVERNMENT OR BY ANYONE ELSE. RETURNS ARE NOT GUARANTEED AND YOU CAN LOSE SOME OR ALL OF WHAT YOU PUT IN.
+WE MAY CHANGE THESE TERMS AT ANY TIME BY POSTING THE UPDATED VERSION ON OUR WEBSITE OR IN PLASMA ONE, AND YOUR CONTINUED USE OF EARN AFTER THAT IS ACCEPTANCE OF THE CHANGE.
+## Why these Terms matter
+Earn lets you move stablecoins from your Plasma One wallet into onchain vaults that independent third parties build and run. These Terms set out how that works, what Plasma does and doesn't do, and the risks you take on. Read them alongside each vault's details in the app and the Help Center.
+## Key things to know
+* The app and the Help Center hold the current details for each vault. Each vault's details screen, including its Vault info and Investment risks sheets (together, the "Vault Details"), and the Help Center state the vault's providers, strategy, supported assets, fees, rate method, withdrawal timing and availability. They form part of these Terms, and each shows the date it applies from. Where they and these Terms differ on a number, list, date or provider, the Vault Details or the Help Center controls.
+* Earn is not a bank account, a savings account or a deposit. It isn't covered by the FDIC, SIPC, the FSCS or any other protection or compensation scheme.
+* You can lose money. Returns vary, can be zero and can be negative. No one, including Plasma, guarantees your principal or any return. Schedule 1 sets out the risks. Only deposit what you can afford to lose.
+* Your wallet is non-custodial. You authorize every deposit and withdrawal. We don't hold your assets or your keys, and we can't reverse a transaction or unilaterally take assets out of a vault for you.
+* Third parties build, run and manage the vaults. We choose which vaults appear in Earn. We don't decide where a vault puts its assets.
+* Withdrawals depend on the vault. Most are quick. In stressed markets a withdrawal can be delayed, limited or paused.
+* Plasma may earn money from Earn, including a share of the fees a vault charges. The rate shown in the app is after vault fees.
+## What is Earn?
+Earn is a feature of Plasma One that lets you deposit supported stablecoins from your Plasma One wallet into a vault and withdraw them back to your wallet. A "vault" is a set of smart contracts, operated by third parties, that puts the assets deposited into it to work in onchain markets under a stated strategy. When you deposit, the vault issues "vault shares" to your wallet, which record your proportionate interest in the vault's assets. Gains and losses show up as a change in what your shares are worth. They are not payments from Plasma.
+* Not a deposit with us. The balance shown under Earn is a view of the vault shares in your own wallet and an estimate of their value. It isn't money we hold or owe you.
+* Not advice. We don't recommend any vault or manage your position. Showing a vault, a rate or a risk label in the app is information, not a recommendation or an invitation to invest.
+* Your instruction only. Nothing moves into or out of a vault unless you authorize it.
+## Who does what?
+* You own the assets in your wallet and the vault shares you receive, and you authorize each transaction.
+* Plasma provides a software interface: the Earn screens, the tools that prepare transactions for you to authorize, and the display of your positions and rates. We decide which vaults are available through Earn and to whom, and we may agree the limits a vault's strategy works within. We don't operate vaults, choose their positions or have the ability to unilaterally move assets out of them.
+* Providers are the independent third parties behind each vault: those that build and maintain its smart contracts, the curator that designs its strategy and allocates its assets, and the operators of the protocols and markets where its assets are deployed. The Vault Details identify them.
+Providers aren't our agents or partners, and we aren't theirs. When you deposit, you interact directly with their smart contracts and agree to their terms, which are linked in the Vault Details. We aren't a party to that relationship. We don't control, audit or guarantee any Provider, protocol, strategy or smart contract. Any review or monitoring we carry out is for our own purposes and isn't a service to you.
+Vaults and their strategies are automated smart-contract functions run by Providers. They aren't financial products, investment management or advice, or any other regulated service. No Provider guarantees any performance, yield or outcome, or takes on fiduciary, advisory or custodial duties to you, and you shouldn't rely on a Provider for any financial decision or expectation of return. You deposit voluntarily and at your own risk.
+Because your wallet is non-custodial, we can't freeze, seize or move assets in your wallet or unilaterally do so in a vault. We can only limit what you do through Plasma One.
+## Who can use Earn?
+To use Earn you need an active Plasma One account in good standing, to have passed identity verification, to be at least 18 or the age of majority where you live, whichever is higher, to meet the eligibility requirements in the Terms of Service, and to live where the vault you choose is available.
+* Availability differs by vault and by place. Each vault is offered only in the countries, states and regions shown in the app and the Help Center, based on your verified place of residence. We may change availability at any time.
+* Not offered where it isn't permitted. Nothing in Plasma One is an offer or invitation to use Earn anywhere that would be unlawful. You are responsible for making sure Earn is lawful for you.
+* If your eligibility changes, you may no longer be able to deposit. Where we can, we'll keep your position visible and a way to withdraw available in the app.
+* No workarounds. Don't use a VPN, false information or another person's account to reach a vault that isn't available to you.
+* UK users: see www.plasma.org/uk-disclaimer.
+## How do deposits and withdrawals work?
+Choose a vault, enter an amount, review the details and confirm. Confirming authorizes an onchain transaction between your wallet and the vault. Each time you deposit, you confirm that you have read the Vault Details and Schedule 1 and that you are deciding for yourself.
+* Final once sent. Onchain transactions can't be cancelled or reversed once submitted.
+* Assets and conversions. Each vault accepts and pays out only the assets shown for it. If that differs from the asset in your cash balance, your deposit or withdrawal may include a conversion through the swap feature described in the Terms of Service. You'll see the cost and the estimated amount before you confirm. The amount received can differ from the estimate.
+* Pending. A deposit isn't in the vault until it is confirmed onchain and the vault has issued shares to your wallet. Withdrawn funds aren't part of your cash balance until the withdrawal and any conversion have completed. Pending amounts earn nothing and can't be spent or sent.
+* Not spendable. Assets in a vault aren't part of your cash balance.
+* Limits. A vault or Plasma may set minimums, maximums or a cap on a vault's size, and may pause new deposits at any time.
+* Withdrawal timing depends on the vault. The Vault Details state each vault's usual and longest expected processing time. These are estimates, not guarantees.
+* Withdrawals can be delayed, limited or paused. A vault can only pay out what it has available. If many people withdraw at once, the markets a vault uses are heavily borrowed, or a Provider pauses activity, your withdrawal may be delayed, filled in part or temporarily unavailable. Neither you nor Plasma can speed this up.
+* What you receive. The amount reflects the value of your shares when the vault processes the withdrawal. It can be more or less than you deposited.
+* If a step fails, your assets stay in the vault or in your wallet. The app shows the status and you may need to retry.
+## How do I earn, and what does the rate mean?
+A vault earns when the markets it uses pay it, for example interest from borrowers and incentives paid by protocols or stablecoin issuers. What the vault earns, less its fees and any losses, is reflected in the value of each vault share. Plasma doesn't pay the return.
+* Rates vary and aren't promises. The rate shown for a vault is an estimate of its annualized return after vault fees. It can change at any time and can fall to zero, and the value of your shares can go down. Past rates don't predict future rates.
+* How the rate is worked out. The Vault Details explain the method. A displayed rate may be averaged, smoothed or kept within set bounds, may include incentives that can end, and may come from a Provider. Your actual return is the change in the value of your shares while you hold them.
+* What you see is a display. Balances, earnings, rates, charts and projections in the app come from onchain records and third-party data. They can be delayed, estimated or wrong, and a projection isn't a forecast. The vault's onchain records determine what your shares are worth.
+## What does Earn cost?
+* Vault fees. A vault may charge fees, such as a performance fee on its returns. The vault's smart contracts collect them before returns reach you.
+* What Plasma earns. Plasma may receive a share of a vault's fees and other payments or benefits from Providers in connection with Earn.
+* Other costs. We don't currently charge a separate fee to deposit or withdraw. If we introduce one, we'll show it before you confirm. Conversions may have a cost, shown before you confirm. Network fees are set by the blockchain.
+* Taxes. Returns, rewards and conversions may be taxable. You are responsible for your own tax obligations.
+## Can Earn or these Terms change?
+We may change, pause or end Earn or any part of it going forward, at any time and for any reason. That includes adding or removing a vault, changing who can use it and pausing new deposits. Providers can also change a vault's strategy, allocations, fees, limits, withdrawal terms or smart contracts, or pause it, and a change can take effect before we are able to tell you.
+* If we remove a vault, your position doesn't close. Your shares stay in your wallet and the vault keeps operating under its own rules. Where we can, we'll give you notice and keep a way to withdraw available in the app.
+* If we restrict or close your account, the Terms of Service apply. Withdraw from Earn before you close your account.
+* Changes to these Terms. We may change these Terms by posting the updated version on our website or in Plasma One, or by email. Your continued use of Earn after that is acceptance of the change.
+## What is Plasma responsible for?
+Our role is to provide the Earn features in Plasma One, on the "as is" and "as available" basis set out in the Terms of Service. We aren't responsible for vaults, Providers, protocols, stablecoin issuers, blockchains or other third parties, or for losses caused by them, by market movements or by the risks in Schedule 1. To the fullest extent the law allows:
+* We don't guarantee any vault's performance, security, solvency or availability, the timing of any withdrawal, your principal or any return.
+* We aren't your broker, adviser, agent, trustee, custodian or fiduciary.
+* We have no obligation to cover a vault's losses or to compensate you. If we ever choose to make a payment, that doesn't oblige us to do so again.
+The disclaimers, release, limits on liability and indemnity in the Terms of Service apply to Earn.
+## A few more things
+* Plasma doesn't issue vault shares, operate the vaults, or provide investment, portfolio management, brokerage, custody, deposit-taking or lending services through Earn.
+* For Earn matters, these Terms control over the Terms of Service, whose dispute resolution, liability and general provisions apply to these Terms.
+* Plasma, its affiliates and Providers may deposit their own assets in a vault and withdraw them at any time. Those deposits don't guarantee the vault or your position and can affect its rate and liquidity.
+* No insurance or protection program covers a vault.
+* A Plasma One membership doesn't guarantee access to Earn, to any vault or to any rate.
+* The Issuer of your Card doesn't provide, fund or administer Earn.
+* If something looks missing or incorrect, tell us within 30 days in the app or at [email protected].
+* Nothing in these Terms limits rights or remedies the law doesn't let you waive.
+## Schedule 1: Risk Disclosure
+This Risk Disclosure describes the main risks of using Earn. It isn't a complete list, and risks can combine in ways no one expects. Think about your own circumstances, and take independent advice if you need it, before you deposit.
+### Earn is not a savings product
+* No insurance or guarantee. Assets in your wallet or in a vault aren't bank deposits and aren't protected by any government or private insurance, compensation or guarantee scheme.
+* No guaranteed return, principal or access. Rates are estimates and can fall to zero. A vault can lose value, so you may get back less than you deposited, or nothing. Withdrawals can be delayed or unavailable.
+* No recovery. If a vault, protocol or Provider fails, neither Plasma nor anyone else can reverse transactions or get your assets back.
+### Vault and strategy risks
+* Smart contracts. Code can contain errors that audits miss, behave in unintended ways, be exploited, or be written or changed maliciously. A failure can cause permanent loss with no practical legal recourse.
+* Curator and strategy. A curator decides where a vault's assets go and can change its allocations, markets and settings. Its judgment, models and automated systems can be wrong or fail.
+* Lending and bad debt. If borrowers' collateral falls quickly or liquidations fail, a market can be left with uncovered debt. Those losses are shared across everyone in the vault.
+* Leverage. Some strategies borrow to increase exposure. That magnifies losses and can lead to automatic liquidation.
+* Liquidity. Assets may be lent out, held on another blockchain or slow to unwind. Withdrawals may face queues, waiting periods, limits or pauses, without notice.
+* Linked protocols. A vault may place assets in other protocols, which rely on others in turn. A failure, exploit or governance decision in one can spread. Plasma doesn't select or monitor every protocol a vault may reach.
+* Oracles. Price feeds can be wrong, stale or manipulated, causing wrongful liquidations or misvaluing a vault.
+* Governance and administrators. Token-holder votes, administrators or holders of privileged keys can upgrade contracts, change settings or fees, or pause activity. Those powers can be misused and keys can be compromised.
+* Incentives. Part of a return may come from incentive programs that can shrink or end, or from tokens whose price moves sharply. Protocols that depend on incentives can deteriorate when they stop.
+* Bridges and conversions. Moving assets between blockchains or converting between stablecoins can fail, be exploited or cost more than expected. A bridged or wrapped asset may not keep its value or be redeemable.
+* Accounting and concentration. Share values are calculated by the vault's contracts and Providers and can be delayed or wrong. A vault may be concentrated in a few markets or depositors, and a new vault has no track record.
+* Provider failure. A Provider or protocol operator may become insolvent, stop operating or face legal or regulatory action.
+### Asset risks
+* Stablecoins. A stablecoin can lose its peg, temporarily or permanently. Its value depends on its issuer's reserves and solvency. Issuers can freeze tokens, and your rights are against the issuer only.
+* Other assets. A vault may hold or lend against assets other than the one you deposited, including other stablecoins, synthetic dollars, yield-bearing tokens, tokenized bitcoin, liquid staking tokens and tokenized real-world assets. Any of them can lose value, lose its link to the asset it tracks, become hard to sell or be subject to legal uncertainty.
+* Markets. Prices can move sharply and stay depressed. Thin markets are easier to manipulate and harder to exit.
+### Wallet and access risks
+* Wallet access. If your sign-in methods or Recovery Key are lost or compromised, or the key-management infrastructure behind your wallet fails, you can permanently lose access to your wallet and vault shares. Plasma can't restore access.
+* Unauthorized activity. Phishing, malware and compromised devices can lead to transactions you didn't intend, which can't be reversed.
+* App availability. Earn may be unavailable or slow, and information shown may be delayed or inaccurate.
+### Blockchain and technology risks
+* Irreversible transactions. A transaction recorded on a blockchain generally can't be undone, even if made in error or through theft.
+* Networks. Blockchains can be congested, halt, fork or be attacked, and their rules can change. Whoever controls enough of a network's validating power could block, reorder or reverse transactions. Newer networks are more exposed. Transactions can be delayed, fail or cost more than expected.
+* Open-source software. Code may contain defects and be maintained by developers who can stop. Upgrades can change how a network or asset works, and projects can fail.
+* Cryptography and security. Advances in computing, including quantum computing, could weaken the cryptography behind blockchains and wallets. Attackers may target networks, protocols and wallets. Security can't be guaranteed.
+### Legal and regulatory risks
+* Regulation. The law on onchain finance, stablecoins and vaults is unsettled and differs between countries. Changes could affect how Earn works, whether we can offer it to you and your ability to deposit or withdraw. Protections you may be used to, such as compensation schemes and ombudsman services, may not apply.
+* Limited recourse. If a protocol fails, there may be no identifiable party to claim against.
+* Sanctions and blocked assets. Providers, issuers and protocols may block addresses or freeze assets, and blocked assets may not be released.
+* Tax. The tax treatment of vault returns is uncertain in many places and may change.
+### Conflicts of interest
+Plasma may receive a share of vault fees and other benefits from Providers, may hold its own positions in vaults, and has an interest in activity on the Plasma network and in XPL. A curator may use markets that it or its affiliates operate. These interests may differ from yours.
+### Risks no one has thought of
+Onchain finance relies on new and comparatively untested technology. Risks may emerge that aren't described here.
